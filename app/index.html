@@ -485,7 +485,7 @@ main { padding-bottom: max(18px, env(safe-area-inset-bottom)); }
 
 <script type="module">
 /* ===================== strumenti di base ===================== */
-const VERSION = '1.9.0';
+const VERSION = '1.9.1';
 // true solo nella versione pubblicata fuori da Claude (app web installabile): lo imposta lo script di costruzione
 const STANDALONE = true;
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -618,9 +618,11 @@ const looksLikeNumber = (t) => /^\d+[a-z]{0,2}$/i.test(t) || /^[a-z]{1,5}-?\d+[a
 function parseQuery(q) {
   let s = String(q || '').trim();
   let num = '', total = '';
-  const m = s.match(/(?:^|\s)([A-Za-z]{0,6}-?\d+[A-Za-z]{0,3})\s*\/\s*([A-Za-z]{0,6}\d+)(?=\s|$)/);
+  // dopo il totale possono esserci lettere attaccate: la rarità ("010/151C") o la sigla del set ("151C")
+  let tail = '';
+  const m = s.match(/(?:^|\s)([A-Za-z]{0,6}-?\d+[A-Za-z]{0,3})\s*\/\s*([A-Za-z]{0,6}\d+)([A-Za-z]{0,3})(?=\s|$)/);
   if (m) {
-    num = m[1]; total = m[2];
+    num = m[1]; total = m[2]; tail = m[3] || '';
     s = (s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length)).trim();
   }
   const words = s.split(/\s+/).filter(Boolean);
@@ -629,7 +631,7 @@ function parseQuery(q) {
       if (looksLikeNumber(words[i])) { num = words[i]; words.splice(i, 1); break; }
     }
   }
-  return { num, total, numKey: numKey(num), totalKey: numKey(total), words: words.map(norm).filter(Boolean) };
+  return { num, total, numKey: numKey(num), totalKey: numKey(total), totalFullKey: tail ? numKey(total + tail) : '', totalDigits: total.replace(/\D/g, '').replace(/^0+(?=\d)/, ''), hint: tail ? norm(total + tail) : '', words: words.map(norm).filter(Boolean) };
 }
 
 // Prepara un record del catalogo per la ricerca. exp = {name, code}
@@ -654,8 +656,11 @@ function scoreRecord(rec, pq, exp) {
       // totale certo (scritto sulla carta in catalogo): chi non coincide esce.
       // totale probabile (imparato o da fonte esterna): chi non coincide scende in fondo.
       const t = rec.tk || (exp && exp.totalKey) || '';
-      if (t) { if (t === pq.totalKey) score += 50; else return -1; }
-      else if (exp && exp.softTotal) score += exp.softTotal === pq.totalKey ? 42 : -30;
+      const same = (x) => x === pq.totalKey || (!!pq.totalFullKey && x === pq.totalFullKey);
+      // stesse cifre ma lettere diverse attorno ("151" e "151C", "30" e "TG30"): vale, un po' meno
+      const near = (x) => !!pq.totalDigits && String(x).replace(/\D/g, '').replace(/^0+(?=\d)/, '') === pq.totalDigits;
+      if (t) { if (same(t)) score += 50; else if (near(t)) score += 38; else return -1; }
+      else if (exp && exp.softTotal) score += same(exp.softTotal) ? 42 : near(exp.softTotal) ? 30 : -30;
       else {
         const want = parseInt(tailDigits(pq.totalKey) || '0', 10);
         if (exp && exp.maxNum && want && exp.maxNum < want) return -1;
@@ -663,6 +668,8 @@ function scoreRecord(rec, pq, exp) {
       }
     }
   }
+  // "151c" scritto dopo la barra: se è la sigla del set, quelle carte vengono prima
+  if (pq.hint) { if (exp && String(exp.code || '').toLowerCase() === pq.hint) score += 60; else if (rec.hay.includes(pq.hint)) score += 12; }
   for (const w of pq.words) {
     if (rec.nn.startsWith(w)) score += 22;
     else if (rec.nn.includes(' ' + w)) score += 18;
@@ -686,6 +693,28 @@ function searchRecords(lists, expMap, pq, limit = 80) {
   }
   hits.sort((a, b) => b[0] - a[0] || b[1].exp - a[1].exp || a[1].name.localeCompare(b[1].name) || a[1].id - b[1].id);
   return { total: hits.length, list: hits.slice(0, limit).map((x) => x[1]) };
+}
+
+// Sigle di rarità che si leggono accanto al numero: scriverle non deve far sparire la carta
+const RARITY_WORDS = new Set(['c', 'u', 'r', 'rr', 'rrr', 'sr', 'ssr', 'hr', 'ur', 'ar', 'sar', 'csr', 'chr', 's', 'k', 'a', 'h', 'pr', 'tr', 'ir', 'sir', 'ace', 'l', 'uc', 'sec', 'p', 'n']);
+// Ricerca a partire dal testo scritto: se la lettura più ovvia non trova niente, prova le altre sensate.
+function searchQuery(lists, expMap, q, limit = 80) {
+  const pq = parseQuery(q);
+  const res = searchRecords(lists, expMap, pq, limit);
+  if (res.total || !pq.numKey) return { pq, ...res };
+  const tries = [];
+  // "010/151 SAR": la rarità non fa parte del nome
+  const kept = pq.words.filter((w) => !RARITY_WORDS.has(w));
+  if (kept.length !== pq.words.length) tries.push({ ...pq, words: kept });
+  // "010 151c": il numero è il primo, l'altro è la sigla del set
+  if (!pq.totalKey) {
+    pq.words.forEach((w, i) => {
+      if (!looksLikeNumber(w)) return;
+      tries.push({ ...pq, num: w, numKey: numKey(w), words: [...pq.words.slice(0, i), ...pq.words.slice(i + 1), norm(pq.num)].filter(Boolean) });
+    });
+  }
+  for (const alt of tries) { const r = searchRecords(lists, expMap, alt, limit); if (r.total) return { pq: alt, ...r }; }
+  return { pq, ...res };
 }
 
 /* ===================== lettura da foto (testo riconosciuto sul dispositivo) ===================== */
@@ -756,7 +785,7 @@ function ocrNames(text, names, max = 4) {
 // Dal testo letto alla ricerca in catalogo: nome + numero, poi solo numero, poi solo nome.
 function matchScan(text, lists, expMap, names) {
   const numbers = ocrNumbers(text), found = ocrNames(text, names);
-  const run = (q) => searchRecords(lists, expMap, parseQuery(q), 80);
+  const run = (q) => searchQuery(lists, expMap, q, 80);
   const base = { numbers, names: found };
   for (const num of numbers) for (const name of found) { const res = run(name + ' ' + num); if (res.total) return { ...base, kind: 'both', used: name + ' ' + num, num, name, res }; }
   for (const num of numbers) { const res = run(num); if (res.total) return { ...base, kind: 'number', used: num, num, name: '', res }; }
@@ -2261,7 +2290,7 @@ function runSearch() {
   const c = state.catalog, q = state.query.trim();
   state.picked = false;
   if (!c || q.length < 2) { state.pq = null; state.results = { total: 0, list: [] }; }
-  else { state.pq = parseQuery(q); state.results = searchRecords([c.records, c.cmRecords], c.exp, state.pq, 80); }
+  else { const r = searchQuery([c.records, c.cmRecords], c.exp, q, 80); state.pq = r.pq; state.results = { total: r.total, list: r.list }; }
   renderResults();
 }
 
@@ -2672,7 +2701,7 @@ async function scanCard(file) {
     for (const n of [nameEn, name]) if (n) tries.push(n);
     let used = '', res = { total: 0, list: [] };
     for (const q of [...new Set(tries)]) {
-      const hit = searchRecords([c.records, c.cmRecords], c.exp, parseQuery(q), 80);
+      const hit = searchQuery([c.records, c.cmRecords], c.exp, q, 80);
       if (hit.total) { used = q; res = hit; break; }
     }
     const read = [nameEn || name, number].filter(Boolean).join(' · ');
@@ -3215,7 +3244,7 @@ async function boot() {
 }
 
 // agganci per le prove automatiche
-window.__vc = { state, Phone, pxOf, pxToGuide, mergeSettings, DEFAULT_SETTINGS, parseQuery, numKey, searchRecords, prepRecord, scoreRecord, evaluate, normListing, lotTotals, demoRoute, cardmarketUrl, roundStep, usableListings, ocrNumbers, ocrNames, matchScan, norm };
+window.__vc = { state, Phone, pxOf, pxToGuide, mergeSettings, DEFAULT_SETTINGS, parseQuery, numKey, searchRecords, prepRecord, scoreRecord, evaluate, normListing, lotTotals, demoRoute, cardmarketUrl, roundStep, usableListings, ocrNumbers, ocrNames, matchScan, searchQuery, norm };
 boot().catch((e) => { showGate(h('p', { class: 'note err', text: 'Avvio non riuscito: ' + ((e && e.message) || e) })); });
 
 </script>
