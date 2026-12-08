@@ -26,8 +26,13 @@ Di base: Pokémon, One Piece, Dragon Ball, Yu-Gi-Oh!, Lorcana. Per cambiarli: *S
 
 I giochi con più di 160.000 carte vengono saltati: sarebbero troppo pesanti per il telefono.
 
+## Scanner
+
+Il pulsante **Scansiona** apre la fotocamera. La carta va fotografata dritta, da vicino, ben illuminata e senza riflessi. Il riconoscimento del testo usa [Tesseract.js](https://github.com/naptha/tesseract.js) (licenza Apache 2.0), i cui file stanno nella cartella `app/ocr`.
+
 ## Limiti
 
-- Niente offerte CardTrader in tempo reale e niente scanner: ci sono solo nella versione dentro Claude.
+- Niente offerte CardTrader in tempo reale: ci sono solo nella versione dentro Claude.
+- Lo scanner legge numero e nome della carta sul telefono, senza inviare la foto a nessuno. È meno preciso di quello della versione dentro Claude e non legge i nomi in giapponese, coreano o cinese (il numero sì).
 - Il minimo e i prezzi di vendita vengono dal listino Cardmarket del giorno: valgono per tutta Europa e non distinguono lingua, paese o condizione.
 - L'indirizzo del sito è pubblico, ma senza codice mostra solo la richiesta del codice.
