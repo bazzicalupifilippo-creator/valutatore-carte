@@ -485,7 +485,7 @@ main { padding-bottom: max(18px, env(safe-area-inset-bottom)); }
 
 <script type="module">
 /* ===================== strumenti di base ===================== */
-const VERSION = '1.9.1';
+const VERSION = '1.9.2';
 // true solo nella versione pubblicata fuori da Claude (app web installabile): lo imposta lo script di costruzione
 const STANDALONE = true;
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -662,14 +662,21 @@ function scoreRecord(rec, pq, exp) {
       if (t) { if (same(t)) score += 50; else if (near(t)) score += 38; else return -1; }
       else if (exp && exp.softTotal) score += same(exp.softTotal) ? 42 : near(exp.softTotal) ? 30 : -30;
       else {
-        const want = parseInt(tailDigits(pq.totalKey) || '0', 10);
-        if (exp && exp.maxNum && want && exp.maxNum < want) return -1;
+        // set senza totale noto: restano candidati, ordinati da quanto è plausibile che siano quello giusto
+        const want = parseInt(pq.totalDigits || tailDigits(pq.totalKey) || '0', 10);
+        // il totale scritto compare nel nome o nella sigla del set ("Collect 151", "151c")
+        const named = want >= 100 && !!exp && (pq.totalRe || (pq.totalRe = new RegExp('(^|[^0-9])' + want + '([^0-9]|$)'))).test(exp.name + ' ' + exp.code);
+        if (exp && exp.maxNum && want && exp.maxNum < want && !named) return -1;
         score += 5;
+        if (named) score += 12;
+        else if (exp && exp.maxNum && want) score += Math.max(0, 8 - Math.round(((exp.maxNum - want) / want) * 16));
       }
     }
   }
   // "151c" scritto dopo la barra: se è la sigla del set, quelle carte vengono prima
   if (pq.hint) { if (exp && String(exp.code || '').toLowerCase() === pq.hint) score += 60; else if (rec.hay.includes(pq.hint)) score += 12; }
+  // a parità, la carta del set principale viene prima della sua versione in un sotto-set (reverse, promo…)
+  if (exp && exp.sub && (pq.totalKey || pq.numKey)) score -= 1;
   for (const w of pq.words) {
     if (rec.nn.startsWith(w)) score += 22;
     else if (rec.nn.includes(' ' + w)) score += 18;
@@ -1813,6 +1820,14 @@ class Catalog {
       this.exp.get(id).totalKey = best;
     }
     for (const e of this.exp.values()) e.softTotal = e.totalKey ? '' : String(this.learned[e.id] || this.ext[e.id] || '');
+    // i sotto-set ("Collect 151 - Master ball Reverse Holo") prendono il totale del set principale ("Collect 151")
+    const byName = new Map();
+    for (const e of this.exp.values()) { e.sub = e.name.includes(' - '); if (!e.sub) byName.set(norm(e.name), e); }
+    for (const e of this.exp.values()) {
+      if (!e.sub || e.totalKey || e.softTotal) continue;
+      const base = byName.get(norm(e.name.slice(0, e.name.indexOf(' - '))));
+      if (base) e.softTotal = base.totalKey || base.softTotal || '';
+    }
   }
 
   save() {
