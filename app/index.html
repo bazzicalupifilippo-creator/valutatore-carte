@@ -1,0 +1,2979 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Valutatore Carte</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12325c">
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Valutatore">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..115,600..800&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Piano: banco di valutazione. Barra blu notte, carta fredda, giallo segnale per l'azione,
+   scala condizioni a sei gradini come colore semantico. Tre colonne su PC, una sola in stretto. */
+:root {
+  --bg: #eceee9;
+  --surface: #fbfcfa;
+  --surface-2: #e3e6df;
+  --ink: #14202b;
+  --ink-2: #51606c;
+  --line: #cdd3ca;
+  --brand: #12325c;
+  --brand-ink: #f3f6fa;
+  --accent: #f2b705;
+  --accent-ink: #1c1500;
+  --link: #1b4fb3;
+  --ok: #1e8a4c;
+  --warn: #b26a00;
+  --bad: #b3303a;
+  --c-nm: #1e8a4c; --c-ex: #5c9a2a; --c-gd: #b79408; --c-lp: #d9761a; --c-pl: #cc4b2b; --c-po: #9c2f3b;
+  --f-display: "Archivo", "Arial Narrow", "Segoe UI", sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-num: "IBM Plex Mono", "Cascadia Mono", Consolas, monospace;
+  --r: 10px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e151c; --surface: #17212b; --surface-2: #1f2c38; --ink: #e9eef2; --ink-2: #9fadb9; --line: #2d3b48;
+    --brand: #0a1d36; --brand-ink: #eaf0f7; --accent: #f6c531; --accent-ink: #1c1500; --link: #8db4ff;
+    --ok: #4cc07f; --warn: #f0a93a; --bad: #f07a82;
+    --c-nm: #3fb873; --c-ex: #86c04a; --c-gd: #d8b62a; --c-lp: #f09544; --c-pl: #ef6d4c; --c-po: #d85566;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e151c; --surface: #17212b; --surface-2: #1f2c38; --ink: #e9eef2; --ink-2: #9fadb9; --line: #2d3b48;
+  --brand: #0a1d36; --brand-ink: #eaf0f7; --accent: #f6c531; --accent-ink: #1c1500; --link: #8db4ff;
+  --ok: #4cc07f; --warn: #f0a93a; --bad: #f07a82;
+  --c-nm: #3fb873; --c-ex: #86c04a; --c-gd: #d8b62a; --c-lp: #f09544; --c-pl: #ef6d4c; --c-po: #d85566;
+  color-scheme: dark;
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 400 14px/1.45 var(--f-body); -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: var(--f-display); font-stretch: 108%; margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+h2 { font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+h3 { font-size: 20px; font-weight: 750; line-height: 1.15; }
+p { margin: 0; }
+a { color: var(--link); }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.num { font-family: var(--f-num); font-variant-numeric: tabular-nums; }
+.muted { color: var(--ink-2); }
+.small { font-size: 12px; }
+[hidden] { display: none !important; }
+
+/* pulsanti e campi */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); cursor: pointer; font-weight: 500; text-decoration: none; color: var(--ink); white-space: nowrap; }
+.btn:hover { border-color: var(--ink-2); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.btn.primary:hover { filter: brightness(0.96); }
+.btn.ghost { background: transparent; }
+.btn.danger { color: var(--bad); }
+.btn.tiny { min-height: 26px; padding: 2px 8px; font-size: 12px; border-radius: 6px; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field > label, .lab { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+input[type=text], input[type=search], input[type=password], input[type=number], select, textarea { width: 100%; min-height: 34px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+input[type=number] { font-family: var(--f-num); }
+textarea { resize: vertical; min-height: 52px; }
+
+/* struttura */
+#app { display: flex; flex-direction: column; min-height: 100%; }
+.top { background: var(--brand); color: var(--brand-ink); display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 10px 16px; }
+.brand { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.brand b { font-family: var(--f-display); font-stretch: 112%; font-weight: 800; font-size: 19px; letter-spacing: -0.01em; white-space: nowrap; }
+.brand span { font-size: 12px; opacity: 0.75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top select { width: auto; min-width: 170px; background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.25); color: var(--brand-ink); }
+.top select option { color: #14202b; background: #fff; }
+.tabs { display: flex; gap: 4px; margin-left: auto; }
+.tab { min-height: 34px; padding: 6px 14px; border: 0; border-radius: 8px; background: transparent; color: var(--brand-ink); cursor: pointer; font-weight: 600; opacity: 0.75; }
+.tab:hover { opacity: 1; background: rgba(255,255,255,0.08); }
+.tab[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); opacity: 1; }
+.banner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 9px 16px; background: var(--accent); color: var(--accent-ink); font-weight: 500; }
+.banner b { font-weight: 700; }
+.banner .btn { background: var(--accent-ink); color: #fff; border-color: var(--accent-ink); }
+main { flex: 1; min-height: 0; padding: 14px 16px 18px; }
+.cols { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); display: flex; flex-direction: column; min-width: 0; }
+.panel > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 14px 0; }
+.panel .body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.panel .body > * { flex-shrink: 0; }
+
+@media (min-width: 1100px) {
+  html, body { overflow: hidden; }
+  #app { height: 100%; }
+  main { overflow: hidden; display: flex; flex-direction: column; }
+  .view { flex: 1; min-height: 0; }
+  .cols { height: 100%; grid-template-columns: 300px minmax(0, 1fr) 340px; }
+  .panel { min-height: 0; }
+  .panel .body { overflow-y: auto; }
+  .view.scroll { overflow-y: auto; }
+}
+
+/* ricerca */
+.hint { font-size: 12px; color: var(--ink-2); }
+.progress { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.progress > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.3s; }
+.results { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.res { display: grid; grid-template-columns: 44px minmax(0,1fr) auto; gap: 10px; align-items: center; width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); cursor: pointer; text-align: left; }
+.res:hover { border-color: var(--ink-2); }
+.res[aria-current="true"] { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.thumb { width: 44px; aspect-ratio: 63/88; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--line); object-fit: cover; display: block; }
+.res .t { font-weight: 600; overflow-wrap: anywhere; line-height: 1.25; }
+.res .s { font-size: 12px; color: var(--ink-2); overflow-wrap: anywhere; }
+.nchip { font-family: var(--f-num); font-size: 12px; padding: 2px 6px; border-radius: 5px; background: var(--surface-2); white-space: nowrap; }
+
+/* scheda carta */
+.empty { margin: auto; max-width: 46ch; text-align: center; color: var(--ink-2); padding: 28px 8px; display: flex; flex-direction: column; gap: 8px; }
+.empty b { color: var(--ink); font-family: var(--f-display); font-size: 17px; }
+.cardhead { display: grid; grid-template-columns: 74px minmax(0,1fr); gap: 14px; align-items: start; }
+.cardimg { width: 74px; aspect-ratio: 63/88; border-radius: 7px; border: 1px solid var(--line); background: var(--surface-2); object-fit: cover; display: block; }
+.cardimg.ph { background: repeating-linear-gradient(135deg, var(--surface-2) 0 8px, var(--surface) 8px 16px); }
+.cardmeta { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cardmeta .set { color: var(--ink-2); overflow-wrap: anywhere; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 9px 12px; background: var(--bg); border-radius: 8px; }
+.controls > .cl { flex: 1 1 230px; min-width: 0; }
+.controls > .cr { flex: 0 1 auto; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.seg { max-width: 100%; flex-wrap: wrap; }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.chip { min-height: 26px; padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); cursor: pointer; font-size: 13px; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); font-weight: 600; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.seg button { min-height: 30px; padding: 3px 10px; border: 0; background: transparent; cursor: pointer; font-size: 13px; border-right: 1px solid var(--line); white-space: nowrap; }
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); font-weight: 600; }
+
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; }
+th, td { padding: 8px 10px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--line); }
+tr:last-child > td { border-bottom: 0; }
+th { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-2); background: var(--bg); white-space: nowrap; }
+td.r, th.r { text-align: right; }
+.val td:first-child { border-left: 5px solid var(--cc, var(--line)); }
+.cond { display: flex; flex-direction: column; line-height: 1.2; }
+.cond b { font-family: var(--f-display); font-size: 15px; white-space: nowrap; }
+.cond span { font-size: 11px; color: var(--ink-2); white-space: nowrap; }
+.vt th, .vt td { padding: 6px 6px; }
+.vt td:first-child, .vt th:first-child { padding-left: 10px; }
+.vt td:last-child { padding-right: 8px; }
+.vt th { white-space: normal; }
+.vt td.nw { white-space: nowrap; }
+.cond b i { font-style: normal; font-family: var(--f-num); font-size: 11px; font-weight: 600; color: #fff; background: var(--cc); padding: 1px 5px; border-radius: 4px; margin-right: 6px; vertical-align: 2px; }
+.big { font-family: var(--f-num); font-variant-numeric: tabular-nums; font-size: 17px; font-weight: 600; white-space: nowrap; }
+.src { font-size: 12px; color: var(--ink-2); }
+.srcline { margin-top: 2px; line-height: 1.3; white-space: nowrap; }
+.tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+.tag.real { color: var(--ok); }
+.tag.wide { color: var(--warn); }
+.tag.est { color: var(--ink-2); border-style: dashed; }
+.tag.cm { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
+.controls > .minrow { flex: 1 1 100%; }
+.minrow input { width: 120px; flex: 0 0 auto; font-weight: 600; }
+.stat.key { border-color: var(--accent); box-shadow: inset 0 3px 0 var(--accent); }
+.qrow { display: flex; gap: 8px; }
+.qrow input { flex: 1; min-width: 0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+.mode { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-height: 40px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); cursor: pointer; text-align: left; }
+.mode b { font-family: var(--f-display); font-stretch: 108%; font-size: 16px; font-weight: 750; }
+.mode span { font-size: 12px; color: var(--ink-2); }
+.mode:hover { border-color: var(--ink-2); }
+.mode[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.mode[aria-pressed="true"] span { color: var(--accent-ink); }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+.stat { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; display: flex; flex-direction: column; gap: 2px; }
+.stat span { font-size: 11px; color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+.block { display: flex; flex-direction: column; gap: 8px; }
+.block > .hd { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px; }
+.note { padding: 8px 10px; border-radius: 8px; background: var(--bg); font-size: 13px; }
+.note.err { color: var(--bad); border: 1px solid var(--bad); background: transparent; }
+.note.warn { color: var(--warn); border: 1px solid var(--warn); background: transparent; }
+details > summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+.spin { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: sp 0.8s linear infinite; vertical-align: -2px; }
+@keyframes sp { to { transform: rotate(360deg); } }
+
+/* lotto */
+.lotitems { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.li { border: 1px solid var(--line); border-left: 5px solid var(--cc, var(--line)); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+.li .t { font-weight: 600; overflow-wrap: anywhere; line-height: 1.25; }
+.li .s { font-size: 12px; color: var(--ink-2); overflow-wrap: anywhere; }
+.li .ctl { display: grid; grid-template-columns: 64px minmax(0,1fr) auto; gap: 8px; align-items: end; }
+.li input { min-height: 30px; padding: 3px 8px; }
+.totals { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.totals div { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.totals .main { font-weight: 700; }
+.checks { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.checks label { display: flex; gap: 8px; align-items: center; }
+
+/* storico e impostazioni */
+.wrap { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.hist { display: grid; gap: 14px; grid-template-columns: minmax(0,1fr); }
+@media (min-width: 1100px) { .hist { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: start; } }
+.hrow { cursor: pointer; }
+.hrow:hover td { background: var(--bg); }
+.hrow[aria-current="true"] td { background: var(--bg); box-shadow: inset 0 -2px 0 var(--accent); }
+.sgrid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-items: start; }
+.fgrid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+.mono { font-family: var(--f-num); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 220px; overflow: auto; background: var(--bg); border-radius: 8px; padding: 8px 10px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: var(--surface-2); }
+.pill.ok { color: var(--ok); } .pill.bad { color: var(--bad); } .pill.warn { color: var(--warn); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+
+/* cancello iniziale e avvisi */
+#gate { min-height: 100%; display: grid; place-items: center; padding: 24px 16px; }
+.gatebox { max-width: 520px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 26px 26px 22px; display: flex; flex-direction: column; gap: 14px; }
+.gatebox h1 { font-size: 26px; font-weight: 800; font-stretch: 112%; }
+.gatebox ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+#toasts { position: fixed; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 50; max-width: min(420px, calc(100vw - 32px)); }
+.toast { background: var(--ink); color: var(--surface); padding: 10px 14px; border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,0.25); font-weight: 500; }
+.toast.err { background: var(--bad); color: #fff; }
+.confirm { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 10px; border: 1px solid var(--bad); border-radius: 8px; }
+
+/* telefono: tabella dei valori più stretta, pulsanti a tutta larghezza */
+@media (max-width: 520px) {
+  main { padding: 10px 10px 16px; }
+  .top { padding: 8px 10px; gap: 8px 10px; }
+  .top select { min-width: 0; flex: 1; }
+  .tabs { margin-left: 0; width: 100%; }
+  .tab { flex: 1; padding: 6px 4px; }
+  .banner { padding: 8px 10px; font-size: 13px; }
+  .panel > header { padding: 10px 10px 0; }
+  .panel .body { padding: 10px; }
+  .vt th, .vt td { padding: 6px 4px; }
+  .vt td:first-child, .vt th:first-child { padding-left: 6px; }
+  .vt th { font-size: 10px; letter-spacing: 0; }
+  .cond b { font-size: 13px; white-space: normal; }
+  .cond b i { margin-right: 4px; }
+  .cond span { display: none; }
+  .big { font-size: 15px; }
+  .srcline { white-space: normal; }
+  .src { font-size: 11px; }
+  .vt .btn.tiny { padding: 2px 9px; font-size: 15px; }
+  .vt .btn .lbl { display: none; }
+  .vt td.num { font-size: 13px; }
+  .mode { padding: 6px 10px; }
+  .mode b { font-size: 15px; }
+  .stats { grid-template-columns: 1fr 1fr; }
+  .row > .btn:not(.tiny) { flex: 1 1 auto; }
+}
+
+/* foglio di stampa */
+#print-sheet { display: none; }
+@page { margin: 14mm; }
+@media print {
+  html, body { height: auto; overflow: visible; background: #fff; color: #000; }
+  #app, #gate, #toasts { display: none !important; }
+  #print-sheet { display: block; padding: 0; font: 400 12px/1.4 var(--f-body); color: #000; }
+  #print-sheet h1 { font-size: 22px; font-weight: 800; }
+  #print-sheet .ph { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 12px; }
+  #print-sheet table { font-size: 11px; }
+  #print-sheet th { background: #eee; color: #000; }
+  #print-sheet th, #print-sheet td { border-bottom: 1px solid #bbb; padding: 5px 6px; }
+  #print-sheet .pt { margin-top: 12px; margin-left: auto; width: 60%; }
+  #print-sheet .pt div { display: flex; justify-content: space-between; padding: 3px 0; }
+  #print-sheet .pt .main { font-weight: 700; font-size: 14px; border-top: 2px solid #000; margin-top: 4px; padding-top: 6px; }
+  #print-sheet .pf { margin-top: 18px; font-size: 10px; color: #444; }
+  #print-sheet .sign { margin-top: 34px; display: flex; justify-content: space-between; gap: 40px; }
+  #print-sheet .sign div { flex: 1; border-top: 1px solid #000; padding-top: 4px; font-size: 10px; }
+}
+
+.top { padding-top: max(10px, env(safe-area-inset-top)); }
+main { padding-bottom: max(18px, env(safe-area-inset-bottom)); }
+</style>
+</head>
+<body>
+<div id="gate">
+  <div class="gatebox" id="gatebox">
+    <h1>Valutatore Carte</h1>
+    <p class="muted" id="gate-msg">Avvio in corso…</p>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <header class="top">
+    <div class="brand"><b>Valutatore Carte</b><span id="brand-sub"></span></div>
+    <select id="game-select" aria-label="Gioco di carte"></select>
+    <nav class="tabs" role="tablist" aria-label="Sezioni">
+      <button class="tab" role="tab" id="tab-valuta" data-view="valuta" aria-selected="true">Valuta</button>
+      <button class="tab" role="tab" id="tab-storico" data-view="storico" aria-selected="false">Storico</button>
+      <button class="tab" role="tab" id="tab-impostazioni" data-view="impostazioni" aria-selected="false">Impostazioni</button>
+    </nav>
+  </header>
+
+  <div class="banner" id="demo-banner" hidden>
+    <span id="banner-text"><b>Esempio con prezzi finti.</b> I prezzi veri di CardTrader e Cardmarket arrivano solo nell'app installata sul PC.</span>
+    <button class="btn" id="install-btn" hidden>Installa come app</button>
+    <span id="install-hint" hidden>Per installarla: apri questa pagina nell'app Claude per PC e scegli «Installa come app» dal menu.</span>
+  </div>
+  <div class="banner" id="setup-banner" hidden>
+    <span><b>Manca il collegamento a CardTrader.</b> Incolla il vostro token nelle Impostazioni per scaricare catalogo e prezzi.</span>
+    <button class="btn" id="setup-go">Apri Impostazioni</button>
+  </div>
+
+  <main>
+    <!-- VALUTA -->
+    <section class="view" id="view-valuta">
+      <div class="cols">
+        <section class="panel" aria-labelledby="h-cerca">
+          <header><h2 id="h-cerca">Cerca carta</h2><span class="pill" id="cat-pill"></span></header>
+          <div class="body">
+            <div class="field">
+              <label for="q">Nome e numero, oppure solo il numero</label>
+              <div class="qrow">
+                <input type="search" id="q" placeholder="Pikachu 042/128" autocomplete="off" spellcheck="false">
+                <button class="btn" type="button" id="scan-btn" hidden>Scansiona</button>
+              </div>
+              <input type="file" id="scan-file" accept="image/*" capture="environment" hidden aria-label="Foto della carta da scansionare">
+            </div>
+            <p class="note" id="scan-msg" hidden></p>
+            <p class="hint" id="q-hint">Esempi: «Pikachu 042/128», «020/030», «OP01-003». Puoi aggiungere il nome o la sigla del set.</p>
+            <div id="cat-progress" hidden>
+              <div class="progress"><i id="cat-bar"></i></div>
+              <p class="hint" id="cat-msg"></p>
+            </div>
+            <ul class="results" id="results"></ul>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="h-scheda">
+          <header>
+            <h2 id="h-scheda" class="sr">Prezzi della carta</h2>
+            <div class="modes" role="group" aria-label="Tipo di prezzo">
+              <button type="button" class="mode" id="mode-valutazione" aria-pressed="true"><b>Valutazione</b><span>minimo Cardmarket</span></button>
+              <button type="button" class="mode" id="mode-vendita" aria-pressed="false"><b>Vendita</b><span>prezzo reale di mercato</span></button>
+            </div>
+          </header>
+          <div class="body" id="detail"></div>
+        </section>
+
+        <section class="panel" aria-labelledby="h-lotto">
+          <header><h2 id="h-lotto">Lotto in corso</h2><span class="pill" id="lot-count">0 carte</span></header>
+          <div class="body">
+            <div class="field"><label for="lot-customer">Cliente</label><input type="text" id="lot-customer" placeholder="Nome del cliente" autocomplete="off"></div>
+            <ul class="lotitems" id="lot-items"></ul>
+            <div class="totals" id="lot-totals"></div>
+            <div class="field"><label for="lot-note">Note</label><textarea id="lot-note" rows="2" placeholder="Facoltative"></textarea></div>
+            <div class="checks" role="group" aria-label="Cosa mostrare nel foglio">
+              <span class="lab">Nel foglio per il cliente mostra</span>
+              <label><input type="checkbox" id="pr-market" checked> Valore di valutazione</label>
+              <label><input type="checkbox" id="pr-cash" checked> Offerta in contanti</label>
+              <label><input type="checkbox" id="pr-credit" checked> Offerta in scambio</label>
+            </div>
+            <div class="row">
+              <button class="btn primary" id="lot-save">Salva nello storico</button>
+              <button class="btn" id="lot-print">Stampa / PDF</button>
+              <button class="btn" id="lot-copy">Copia riepilogo</button>
+              <button class="btn ghost danger" id="lot-clear">Svuota</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- STORICO -->
+    <section class="view scroll" id="view-storico" hidden>
+      <div class="wrap">
+        <div class="row" style="justify-content:space-between">
+          <div class="field" style="flex:1;max-width:340px"><label for="hist-q">Cerca per cliente o carta</label><input type="search" id="hist-q" autocomplete="off"></div>
+          <span class="pill" id="sync-pill"></span>
+        </div>
+        <div class="hist">
+          <section class="panel"><div class="body"><div class="tablewrap"><table id="hist-table"></table></div><p class="hint" id="hist-empty" hidden>Nessuna valutazione salvata. Componi un lotto in «Valuta» e premi «Salva nello storico».</p></div></section>
+          <section class="panel"><div class="body" id="hist-detail"></div></section>
+        </div>
+      </div>
+    </section>
+
+    <!-- IMPOSTAZIONI -->
+    <section class="view scroll" id="view-impostazioni" hidden>
+      <div class="wrap">
+        <div class="sgrid">
+          <section class="panel"><header><h2>Collegamento a CardTrader</h2><span class="pill" id="ct-pill"></span></header>
+            <div class="body">
+              <p class="small muted">Il token è la chiave personale del vostro account CardTrader. Lo trovate nelle impostazioni del profilo CardTrader, oppure in cima alla pagina della documentazione API dopo aver fatto l'accesso. Resta salvato solo su questo PC.</p>
+              <div class="field"><label for="ct-token">Token CardTrader</label><input type="password" id="ct-token" autocomplete="off" spellcheck="false" placeholder="Incolla qui il token"></div>
+              <div class="row">
+                <button class="btn primary" id="ct-save">Salva e verifica</button>
+                <a class="btn" id="ct-doc" href="https://www.cardtrader.com/docs/api/full/reference" target="_blank" rel="noopener">Pagina del token</a>
+              </div>
+              <p class="small" id="ct-msg"></p>
+            </div>
+          </section>
+
+          <section class="panel"><header><h2>Prezzo d'acquisto</h2></header>
+            <div class="body">
+              <p class="small muted">Quanto offrite al cliente, in contanti o in scambio, in percentuale sul valore di mercato della condizione scelta.</p>
+              <div class="fgrid">
+                <div class="field"><label for="s-cash">Contanti %</label><input type="number" id="s-cash" min="0" max="100" step="1"></div>
+                <div class="field"><label for="s-credit">Scambio %</label><input type="number" id="s-credit" min="0" max="100" step="1"></div>
+                <div class="field"><label for="s-round">Arrotonda a</label>
+                  <select id="s-round"><option value="0.01">1 centesimo</option><option value="0.05">5 centesimi</option><option value="0.1">10 centesimi</option><option value="0.5">50 centesimi</option><option value="1">1 euro</option></select></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel"><header><h2>Prezzi di riferimento</h2></header>
+            <div class="body">
+              <div class="field"><label for="s-basis">Valutazione basata su</label>
+                <select id="s-basis"><option value="cmmin">Minimo Cardmarket</option><option value="lowest">Il più basso tra minimo Cardmarket e CardTrader</option><option value="ct">Offerte CardTrader</option></select></div>
+              <div class="field"><label for="s-resale">Vendita: prezzo reale di mercato da</label>
+                <select id="s-resale"><option value="trend">Cardmarket: tendenza di vendita</option><option value="avg7">Cardmarket: media vendite 7 giorni</option><option value="avg30">Cardmarket: media vendite 30 giorni</option><option value="ct">CardTrader: offerta più bassa nella lingua</option></select></div>
+              <div class="field"><label for="s-scope">Venditori da considerare all'apertura di una carta</label>
+                <select id="s-scope"><option value="all">Tutti i venditori</option><option value="itpro">Solo professionisti italiani</option><option value="pro">Solo professionisti, tutta Europa</option></select></div>
+              <div class="field"><label for="s-rule">Prezzo CardTrader di una condizione</label>
+                <select id="s-rule"><option value="min">Offerta più bassa</option><option value="avg3">Media delle 3 offerte più basse</option></select></div>
+              <div class="field"><label for="s-anchor">Senza minimo e senza offerte, ultima risorsa</label>
+                <select id="s-anchor"><option value="auto">Cardmarket: tendenza</option><option value="avg30">Cardmarket: media 30 giorni</option><option value="avg7">Cardmarket: media 7 giorni</option></select></div>
+            </div>
+          </section>
+
+          <section class="panel"><header><h2>Stima per condizione</h2></header>
+            <div class="body">
+              <p class="small muted">Il Near Mint vale il minimo Cardmarket. Le altre condizioni valgono una percentuale di quel minimo.</p>
+              <div class="fgrid" id="s-mult"></div>
+              <div class="row"><button class="btn tiny" id="s-mult-reset">Ripristina percentuali</button></div>
+            </div>
+          </section>
+
+          <section class="panel"><header><h2>Foglio per il cliente</h2></header>
+            <div class="body">
+              <div class="field"><label for="s-header">Intestazione</label><input type="text" id="s-header" autocomplete="off"></div>
+              <div class="field"><label for="s-footer">Nota a piè di pagina</label><textarea id="s-footer" rows="3"></textarea></div>
+            </div>
+          </section>
+
+          <section class="panel"><header><h2>Catalogo e dati</h2></header>
+            <div class="body">
+              <p class="small" id="data-info"></p>
+              <p class="small" id="phone-info"></p>
+              <div class="row">
+                <button class="btn" id="cat-refresh">Aggiorna catalogo del gioco</button>
+                <button class="btn" id="open-folder">Apri cartella dati</button>
+              </div>
+              <p class="small muted">Il catalogo si scarica da CardTrader la prima volta che scegliete un gioco e si aggiorna da solo con i nuovi set. Il listino prezzi Cardmarket si scarica una volta al giorno, il suo catalogo ogni tre giorni.</p>
+            </div>
+          </section>
+
+          <section class="panel" style="grid-column:1/-1"><header><h2>Diagnostica</h2><button class="btn tiny" id="log-copy">Copia</button></header>
+            <div class="body"><div class="mono" id="log-box" tabindex="0"></div></div>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="print-sheet"></div>
+<div id="toasts" role="status" aria-live="polite"></div>
+
+<script type="module">
+/* ===================== strumenti di base ===================== */
+const VERSION = '1.8.0';
+// true solo nella versione pubblicata fuori da Claude (app web installabile): lo imposta lo script di costruzione
+const STANDALONE = true;
+const $ = (sel, root = document) => root.querySelector(sel);
+
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'text') el.textContent = v;
+    else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+    else if (k === 'style' && typeof v === 'object') for (const [p, pv] of Object.entries(v)) el.style.setProperty(p, pv);
+    else if (v === true) el.setAttribute(k, '');
+    else el.setAttribute(k, String(v));
+  }
+  for (const kid of kids.flat(Infinity)) {
+    if (kid == null || kid === false) continue;
+    el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  return el;
+}
+// Sostituisce il contenuto di un elemento: accetta elenchi annidati e salta i vuoti.
+function fill(el, ...kids) {
+  el.replaceChildren(...kids.flat(Infinity).filter((k) => k != null && k !== false));
+  return el;
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const asArray = (r) => (Array.isArray(r) ? r : r && Array.isArray(r.array) ? r.array : r && typeof r === 'object' ? Object.values(r).find(Array.isArray) || [] : []);
+
+function withTimeout(promise, ms, fallback) {
+  return Promise.race([promise, new Promise((r) => setTimeout(() => r(fallback), ms))]);
+}
+
+class Semaphore {
+  constructor(n) { this.n = n; this.q = []; }
+  async run(fn) {
+    if (this.n <= 0) await new Promise((r) => this.q.push(r)); else this.n--;
+    try { return await fn(); } finally { const next = this.q.shift(); if (next) next(); else this.n++; }
+  }
+}
+
+class AppError extends Error { constructor(msg, code) { super(msg); this.code = code || 'app'; } }
+
+const moneyFmt = new Map();
+function money(v, cur = 'EUR') {
+  if (v == null || !isFinite(v)) return '—';
+  if (!moneyFmt.has(cur)) {
+    try { moneyFmt.set(cur, new Intl.NumberFormat('it-IT', { style: 'currency', currency: cur })); }
+    catch { moneyFmt.set(cur, new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' })); }
+  }
+  return moneyFmt.get(cur).format(v);
+}
+const dateFmt = new Intl.DateTimeFormat('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const dateTimeFmt = new Intl.DateTimeFormat('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+function norm(s) {
+  return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+}
+const squash = (s) => norm(s).replace(/ /g, '');
+
+/* ===================== costanti di dominio ===================== */
+// Scala a sei gradini. Nome in stile Cardmarket, sotto il nome che usa CardTrader per lo stesso gradino.
+const CONDS = [
+  { id: 'NM', label: 'Near Mint', ct: 'Near Mint', cm: 2, color: 'var(--c-nm)' },
+  { id: 'EX', label: 'Excellent', ct: 'Slightly Played', cm: 3, color: 'var(--c-ex)' },
+  { id: 'GD', label: 'Good', ct: 'Moderately Played', cm: 4, color: 'var(--c-gd)' },
+  { id: 'LP', label: 'Light Played', ct: 'Played', cm: 5, color: 'var(--c-lp)' },
+  { id: 'PL', label: 'Played', ct: 'Heavily Played', cm: 6, color: 'var(--c-pl)' },
+  { id: 'PO', label: 'Poor', ct: 'Poor', cm: 7, color: 'var(--c-po)' },
+];
+const COND_BY_ID = Object.fromEntries(CONDS.map((c) => [c.id, c]));
+const CT2COND = { 'mint': 'NM', 'near mint': 'NM', 'slightly played': 'EX', 'moderately played': 'GD', 'played': 'LP', 'heavily played': 'PL', 'poor': 'PO' };
+
+const LANGS = {
+  it: 'Italiano', en: 'Inglese', fr: 'Francese', de: 'Tedesco', es: 'Spagnolo', pt: 'Portoghese',
+  jp: 'Giapponese', ja: 'Giapponese', kr: 'Coreano', ko: 'Coreano', 'zh-cn': 'Cinese sempl.', cn: 'Cinese sempl.', zh: 'Cinese',
+  'zh-tw': 'Cinese trad.', tw: 'Cinese trad.', ru: 'Russo', nl: 'Olandese', pl: 'Polacco', id: 'Indonesiano', th: 'Thailandese',
+};
+const langName = (code) => LANGS[String(code || '').toLowerCase()] || String(code || '').toUpperCase();
+const CM_LANG = { en: 1, fr: 2, de: 3, es: 4, it: 5, 'zh-cn': 6, cn: 6, zh: 6, jp: 7, ja: 7, pt: 8, ru: 9, kr: 10, ko: 10, 'zh-tw': 11, tw: 11 };
+const DEFAULT_LANGS = ['it', 'en', 'fr', 'de', 'es', 'pt', 'jp'];
+
+// Giochi su Cardmarket: numero del listino pubblico e nome usato negli indirizzi del sito.
+const CM_GAMES = [
+  { key: 'pokemon', id: 6, slug: 'Pokemon' }, { key: 'onepiece', id: 18, slug: 'OnePiece' },
+  { key: 'dragonball', id: 13, slug: 'DragonBallSuper' }, { key: 'magic', id: 1, slug: 'Magic' },
+  { key: 'yugioh', id: 3, slug: 'YuGiOh' }, { key: 'lorcana', id: 19, slug: 'Lorcana' },
+  { key: 'fleshandblood', id: 16, slug: 'FleshAndBlood' }, { key: 'digimon', id: 17, slug: 'Digimon' },
+  { key: 'starwarsunlimited', id: 21, slug: 'StarWarsUnlimited' }, { key: 'riftbound', id: 22, slug: 'Riftbound' },
+  { key: 'vanguard', id: 8, slug: 'Vanguard' }, { key: 'finalfantasy', id: 9, slug: 'FinalFantasy' },
+  { key: 'weiss', id: 10, slug: 'WeissSchwarz' }, { key: 'battlespirits', id: 20, slug: 'BattleSpiritsSaga' },
+];
+function cmGameFor(game) {
+  const k = squash((game && (game.name + ' ' + (game.display_name || ''))) || '');
+  return CM_GAMES.find((g) => k.includes(g.key)) || null;
+}
+const PINNED_GAMES = ['pokemon', 'onepiece', 'dragonball', 'magic', 'yugioh', 'lorcana'];
+
+const DEFAULT_SETTINGS = {
+  header: 'Pokéduo Italia',
+  footer: 'Valutazione indicativa basata sui prezzi di mercato (CardTrader e Cardmarket) alla data indicata. I valori dipendono dalla condizione reale delle carte.',
+  v: 3,
+  cashPct: 70, creditPct: 82, roundStep: 0.1,
+  basis: 'cmmin', priceRule: 'min', scope: 'all', anchor: 'auto', resale: 'trend',
+  mult: { NM: 100, EX: 85, GD: 70, LP: 55, PL: 40, PO: 25 },
+  updatedAt: 0,
+};
+// Il filtro sui professionisti è una scelta, non la regola: si parte da tutti i venditori.
+const SCOPES = { all: 'Tutti', itpro: 'Prof. Italia', pro: 'Prof. Europa' };
+const SCOPE_CHAIN = { itpro: ['itpro', 'pro', 'all'], pro: ['pro', 'all'], all: ['all'] };
+const SCOPE_TEXT = { itpro: 'prof. Italia', pro: 'prof. Europa', all: 'tutti i venditori' };
+const SCOPE_SHORT = { itpro: 'prof. IT', pro: 'prof. UE', all: 'tutti' };
+
+/* ===================== numeri di carta e ricerca ===================== */
+// "042" -> "42", "OP01-001" -> "OP.1.1", "MEE 013" -> "MEE.13"
+function numKey(s) {
+  const runs = String(s || '').toUpperCase().match(/[A-Z]+|\d+/g);
+  if (!runs) return '';
+  return runs.map((r) => (/^\d+$/.test(r) ? String(parseInt(r, 10)) : r)).join('.');
+}
+function splitNumber(raw) {
+  const s = String(raw == null ? '' : raw).trim();
+  const i = s.indexOf('/');
+  return i < 0 ? { left: s, total: '' } : { left: s.slice(0, i).trim(), total: s.slice(i + 1).trim() };
+}
+const tailDigits = (key) => { const m = String(key).match(/(\d+)$/); return m ? m[1] : ''; };
+const looksLikeNumber = (t) => /^\d+[a-z]{0,2}$/i.test(t) || /^[a-z]{1,5}-?\d+[a-z]?$/i.test(t) || /^[a-z0-9]+-[a-z]*\d+[a-z]?$/i.test(t);
+
+function parseQuery(q) {
+  let s = String(q || '').trim();
+  let num = '', total = '';
+  const m = s.match(/(?:^|\s)([A-Za-z]{0,6}-?\d+[A-Za-z]{0,3})\s*\/\s*([A-Za-z]{0,6}\d+)(?=\s|$)/);
+  if (m) {
+    num = m[1]; total = m[2];
+    s = (s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length)).trim();
+  }
+  const words = s.split(/\s+/).filter(Boolean);
+  if (!num) {
+    for (let i = words.length - 1; i >= 0; i--) {
+      if (looksLikeNumber(words[i])) { num = words[i]; words.splice(i, 1); break; }
+    }
+  }
+  return { num, total, numKey: numKey(num), totalKey: numKey(total), words: words.map(norm).filter(Boolean) };
+}
+
+// Prepara un record del catalogo per la ricerca. exp = {name, code}
+function prepRecord(rec, exp) {
+  const sp = splitNumber(rec.num);
+  rec.k = numKey(sp.left);
+  rec.kd = tailDigits(rec.k);
+  rec.tk = numKey(sp.total);
+  rec.nn = norm(rec.name + ' ' + (rec.ver || ''));
+  rec.hay = rec.nn + ' ' + norm((exp ? exp.name + ' ' + (exp.code || '') : '') + ' ' + rec.num);
+  return rec;
+}
+
+// Punteggio di un record per una ricerca; -1 = scartato. exp = {totalKey, softTotal, maxNum}
+function scoreRecord(rec, pq, exp) {
+  let score = 0;
+  if (pq.numKey) {
+    if (rec.k === pq.numKey) score += 100;
+    else if (/^\d+$/.test(pq.numKey) && rec.kd === pq.numKey) score += 60;
+    else return -1;
+    if (pq.totalKey) {
+      // totale certo (scritto sulla carta in catalogo): chi non coincide esce.
+      // totale probabile (imparato o da fonte esterna): chi non coincide scende in fondo.
+      const t = rec.tk || (exp && exp.totalKey) || '';
+      if (t) { if (t === pq.totalKey) score += 50; else return -1; }
+      else if (exp && exp.softTotal) score += exp.softTotal === pq.totalKey ? 42 : -30;
+      else {
+        const want = parseInt(tailDigits(pq.totalKey) || '0', 10);
+        if (exp && exp.maxNum && want && exp.maxNum < want) return -1;
+        score += 5;
+      }
+    }
+  }
+  for (const w of pq.words) {
+    if (rec.nn.startsWith(w)) score += 22;
+    else if (rec.nn.includes(' ' + w)) score += 18;
+    else if (rec.hay.includes(w)) score += 8;
+    else return -1;
+  }
+  return score;
+}
+
+// lists = uno o più elenchi di record (catalogo CardTrader, poi carte presenti solo su Cardmarket)
+function searchRecords(lists, expMap, pq, limit = 80) {
+  if (!pq.numKey && !pq.words.length) return { total: 0, list: [] };
+  const hits = [];
+  for (const records of lists) {
+    if (!records) continue;
+    for (const rec of records) {
+      const sc = scoreRecord(rec, pq, expMap.get(rec.exp));
+      // a parità, prima le carte del catalogo CardTrader
+      if (sc >= 0) hits.push([rec.src === 'cm' ? sc - 3 : sc, rec]);
+    }
+  }
+  hits.sort((a, b) => b[0] - a[0] || b[1].exp - a[1].exp || a[1].name.localeCompare(b[1].name) || a[1].id - b[1].id);
+  return { total: hits.length, list: hits.slice(0, limit).map((x) => x[1]) };
+}
+
+/* ===================== valutazione ===================== */
+function normListing(p) {
+  const hash = p.properties_hash || p.properties || {};
+  const flags = {};
+  let lang = '';
+  for (const [k, v] of Object.entries(hash)) {
+    if (typeof v === 'boolean') flags[k] = v;
+    else if (/(^|_)language$/.test(k) && v != null) lang = String(v).toLowerCase();
+  }
+  const u = p.user || {};
+  const cents = p.price && p.price.cents != null ? p.price.cents : p.price_cents;
+  return {
+    id: p.id,
+    cond: CT2COND[String(hash.condition || '').toLowerCase()] || null,
+    condRaw: hash.condition || '',
+    lang, flags,
+    price: cents != null ? cents / 100 : null,
+    cur: (p.price && p.price.currency) || p.price_currency || 'EUR',
+    qty: p.quantity || 1,
+    seller: u.username || '',
+    country: String(u.country_code || '').toUpperCase(),
+    pro: /pro/i.test(String(u.user_type || '')),
+    zero: !!u.can_sell_via_hub,
+    graded: !!p.graded,
+    vacation: !!(p.on_vacation || u.on_vacation),
+    bundle: p.bundle_size || 1,
+  };
+}
+const inScope = (l, scope) => (scope === 'itpro' ? l.pro && l.country === 'IT' : scope === 'pro' ? l.pro : true);
+// Solo queste proprietà distinguono una versione della carta; le altre (es. tournament_legal) si ignorano.
+const isVariantKey = (k) => /reverse|foil|first|holo/.test(k);
+const variantLabel = (k) => (k === 'cm_holo_foil' ? 'Holo / Foil' : /reverse/.test(k) ? 'Reverse' : /foil/.test(k) ? 'Foil' : /first/.test(k) ? 'Prima edizione' : /holo/.test(k) ? 'Holo' : k.replace(/^[a-z]+_/, '').replace(/_/g, ' '));
+
+function variantKeys(listings) {
+  const keys = new Set();
+  for (const l of listings || []) for (const [k, v] of Object.entries(l.flags)) if (isVariantKey(k)) keys.add(k);
+  return [...keys].sort();
+}
+
+function usableListings(listings, { lang, variant }) {
+  lang = String(lang || '').toLowerCase();
+  return (listings || []).filter((l) => {
+    if (!l.cond || !(l.price > 0) || l.graded || l.vacation || l.bundle > 1) return false;
+    if (l.flags.signed || l.flags.altered) return false;
+    if (lang && l.lang && l.lang !== lang) return false;
+    for (const k of Object.keys(l.flags)) if (isVariantKey(k) && !!l.flags[k] !== !!(variant && variant[k])) return false;
+    for (const k of Object.keys(variant || {})) if (variant[k] && !l.flags[k]) return false;
+    return true;
+  }).sort((a, b) => a.price - b.price);
+}
+
+// Riga del listino Cardmarket -> valori per la versione scelta (normale oppure holo/foil/reverse)
+function guideValues(row, special) {
+  if (!row) return null;
+  const pick = (base) => {
+    if (special) for (const suf of ['-holo', '-foil', '-reverse']) if (row[base + suf] != null && row[base + suf] > 0) return row[base + suf];
+    return row[base] != null && row[base] > 0 ? row[base] : null;
+  };
+  const out = { trend: pick('trend'), avg1: pick('avg1'), avg7: pick('avg7'), avg30: pick('avg30'), low: pick('low'), avg: pick('avg') };
+  return Object.values(out).some((v) => v != null) ? out : null;
+}
+
+function roundStep(v, step) {
+  if (v == null || !isFinite(v)) return null;
+  const s = step > 0 ? step : 0.01;
+  return Math.round(Math.round(v / s) * s * 100) / 100;
+}
+
+/* Cuore della valutazione.
+   Base "cmmin": il Near Mint vale il minimo Cardmarket (prezzo più basso in vendita, non il prezzo di rivendita);
+   le altre condizioni sono una percentuale di quel minimo. Base "lowest": come sopra, ma se l'offerta CardTrader
+   della stessa condizione è più bassa vince lei. Base "ct": solo offerte CardTrader. */
+function evaluate({ listings, guide, settings, scope, lang, variant, cmManual, sellManual }) {
+  const offers = usableListings(listings, { lang, variant });
+  const special = Object.entries(variant || {}).some(([k, v]) => v && /reverse|foil|holo/.test(k));
+  const cm = guideValues(guide, special);
+  const cur = (offers[0] && offers[0].cur) || 'EUR';
+  const chain = SCOPE_CHAIN[scope] || SCOPE_CHAIN.itpro;
+  const mult = (id) => Math.max(0, Number(settings.mult[id]) || 0) / 100;
+  // offerte CardTrader per condizione, nel gruppo di venditori scelto (o allargato se vuoto)
+  const ct = CONDS.map((c) => {
+    for (const sc of chain) {
+      const hit = offers.filter((l) => l.cond === c.id && inScope(l, sc));
+      if (hit.length) {
+        const top = hit.slice(0, 3);
+        const avg = top.reduce((a, l) => a + l.price, 0) / top.length;
+        return { kind: sc === scope ? 'real' : 'wide', scopeUsed: sc, n: hit.length, min: hit[0].price, value: settings.priceRule === 'avg3' ? avg : hit[0].price };
+      }
+    }
+    return null;
+  });
+  const manual = Number(cmManual) > 0 ? Number(cmManual) : null;
+  const cmMin = manual || (cm && cm.low) || null;
+  const basis = settings.basis || 'cmmin';
+  let rows, anchor = null, basisUsed = basis;
+
+  if (basis !== 'ct' && cmMin) {
+    anchor = { value: cmMin, source: manual ? 'minimo Cardmarket scritto a mano' : 'minimo Cardmarket' };
+    rows = CONDS.map((c, i) => {
+      const base = cmMin * mult(c.id);
+      if (basis === 'lowest' && ct[i] && ct[i].value < base) return Object.assign({ cond: c.id }, ct[i]);
+      return { cond: c.id, kind: i === 0 ? 'cm' : 'cmest', value: base, pct: Math.round(mult(c.id) * 100), manual: !!manual };
+    });
+  } else {
+    basisUsed = 'ct';
+    rows = CONDS.map((c, i) => (ct[i] ? Object.assign({ cond: c.id }, ct[i]) : { cond: c.id, kind: 'none', n: 0, value: null }));
+    const nm = rows[0];
+    if (nm.kind !== 'none') anchor = { value: nm.value, source: 'offerte Near Mint' };
+    else {
+      const best = rows.find((r) => r.kind !== 'none' && mult(r.cond) > 0);
+      // la tendenza Cardmarket è un prezzo di vendita: si usa solo se non c'è altro, e viene dichiarata
+      const sell = cm && (settings.anchor === 'avg30' ? cm.avg30 : settings.anchor === 'avg7' ? cm.avg7 : cm.trend);
+      if (best) anchor = { value: best.value / mult(best.cond), source: 'offerte ' + COND_BY_ID[best.cond].label };
+      else if (sell) anchor = { value: sell, source: 'prezzo di vendita Cardmarket' };
+    }
+    rows.forEach((r, i) => {
+      if (r.kind !== 'none' || !anchor) return;
+      let v = anchor.value * mult(r.cond);
+      // una stima non scende sotto un valore reale di condizione peggiore, né supera uno di condizione migliore
+      for (let j = i + 1; j < rows.length; j++) if (rows[j].kind === 'real' || rows[j].kind === 'wide') v = Math.max(v, rows[j].value);
+      for (let j = 0; j < i; j++) if (rows[j].kind === 'real' || rows[j].kind === 'wide') v = Math.min(v, rows[j].value);
+      r.kind = 'est'; r.value = v; r.pct = Math.round(mult(r.cond) * 100); r.from = anchor.source;
+    });
+  }
+  // Prezzo di rivendita: a parte rispetto al valore d'acquisto. Parte dai prezzi di vendita Cardmarket
+  // (tendenza o medie) oppure dalle offerte CardTrader nella lingua scelta, a seconda delle Impostazioni.
+  const rb = settings.resale || 'trend';
+  const sell = (cm && (rb === 'avg30' ? cm.avg30 : rb === 'avg7' ? cm.avg7 : cm.trend)) || (cm && (cm.trend || cm.avg7 || cm.avg30 || cm.avg)) || null;
+  const sellHand = Number(sellManual) > 0 ? Number(sellManual) : null;
+  const sellList = rb === 'ct' ? (ct[0] ? ct[0].value : sell) : sell; // prezzo Near Mint di partenza, senza correzioni a mano
+  rows.forEach((r, i) => {
+    let rv = null, rk = 'none';
+    if (sellHand) { rv = sellHand * mult(r.cond); rk = 'manual'; }
+    else if (rb === 'ct') {
+      if (ct[i]) { rv = ct[i].value; rk = 'ct'; }
+      else if (ct[0]) { rv = ct[0].value * mult(r.cond); rk = 'ctest'; }
+      else if (sell) { rv = sell * mult(r.cond); rk = 'sell'; }
+    } else if (sell) { rv = sell * mult(r.cond); rk = 'sell'; }
+    else if (ct[i]) { rv = ct[i].value; rk = 'ct'; }
+    r.resale = rv == null ? null : Math.round(rv * 100) / 100;
+    r.resaleKind = rk;
+    r.ct = ct[i];
+    r.value = r.value == null ? null : Math.round(r.value * 100) / 100;
+    r.cash = r.value == null ? null : roundStep(r.value * settings.cashPct / 100, settings.roundStep);
+    r.credit = r.value == null ? null : roundStep(r.value * settings.creditPct / 100, settings.roundStep);
+  });
+  return { rows, offers, cm, cmMin, cmManual: manual, sellList: sellList == null ? null : Math.round(sellList * 100) / 100, sellManual: sellHand, anchor, cur, special, basisUsed, fallback: basisUsed !== basis };
+}
+
+function lotTotals(items, settings) {
+  let market = 0, cash = 0, credit = 0, n = 0, resale = 0, noResale = 0;
+  for (const it of items) {
+    const q = Math.max(1, it.qty | 0), v = Number(it.value) || 0;
+    n += q; market += q * v;
+    if (Number(it.resale) > 0) resale += q * Number(it.resale); else noResale += q;
+    cash += q * (roundStep(v * settings.cashPct / 100, settings.roundStep) || 0);
+    credit += q * (roundStep(v * settings.creditPct / 100, settings.roundStep) || 0);
+  }
+  const r2 = (x) => Math.round(x * 100) / 100;
+  return { n, market: r2(market), cash: r2(cash), credit: r2(credit), resale: r2(resale), noResale };
+}
+
+function cardmarketUrl(cmGame, cmId, rec, { lang, cond, scope } = {}) {
+  if (!cmGame) return null;
+  const base = 'https://www.cardmarket.com/it/' + cmGame.slug + '/Products';
+  const p = new URLSearchParams();
+  if (cmId) p.set('idProduct', String(cmId)); else p.set('searchString', rec ? rec.name : '');
+  if (cmId) {
+    if (scope === 'itpro') p.set('sellerCountry', '17');
+    if (scope === 'itpro' || scope === 'pro') p.set('sellerType', '1,2');
+    const l = CM_LANG[String(lang || '').toLowerCase()]; if (l) p.set('language', String(l));
+    if (cond && COND_BY_ID[cond]) p.set('minCondition', String(COND_BY_ID[cond].cm));
+    return base + '?' + p.toString();
+  }
+  return base + '/Search?' + p.toString();
+}
+
+/* ===================== accesso al PC (app installata) ===================== */
+function curlMessage(r) {
+  const err = String(r.stderr || '').trim().slice(0, 220);
+  const map = { 6: 'Sito non raggiungibile: controlla la connessione internet.', 7: 'Il sito ha rifiutato la connessione.', 28: 'Il sito non ha risposto in tempo.', 35: 'Connessione sicura non riuscita.', 60: 'Certificato del sito non riconosciuto.' };
+  if (r.code === -1) return 'Impossibile avviare lo scaricamento (curl non trovato su questo PC). ' + err;
+  if (r.code === -2) return 'Lo scaricamento è durato troppo ed è stato interrotto.';
+  return (map[r.code] || 'Scaricamento non riuscito (codice ' + r.code + ').') + (err ? ' ' + err : '');
+}
+
+class DesktopBackend {
+  constructor(desktop) { this.kind = 'desktop'; this.d = desktop; this.sem = new Semaphore(3); this.semLow = new Semaphore(2); this.seq = 0; this.dirs = new Set(); }
+
+  async init() {
+    const d = this.d;
+    this.platform = await d.os.platform();
+    this.win = this.platform === 'win32';
+    this.sep = this.win ? '\\' : '/';
+    this.home = String(await d.os.homedir()).replace(/[\\/]+$/, '');
+    this.root = this.home + this.sep + 'ValutatoreCarte';
+    this.rootLabel = this.root;
+    for (const sub of ['', 'catalogo', 'listini', 'immagini', 'storico', 'tmp']) await d.fs.mkdir(this.abs(sub), { recursive: true });
+    this.curl = this.win ? 'curl.exe' : 'curl';
+    try {
+      for (const e of await d.fs.readdir(this.abs('tmp'))) if (e.isFile) d.fs.rm(this.abs('tmp/' + e.name), { force: true }).catch(() => {});
+    } catch { /* niente da pulire */ }
+  }
+
+  abs(rel) { return [this.root, ...String(rel || '').split('/').filter(Boolean)].join(this.sep); }
+
+  async ensureDir(rel) {
+    const i = rel.lastIndexOf('/');
+    if (i < 0) return;
+    const dir = rel.slice(0, i);
+    if (this.dirs.has(dir)) return;
+    await this.d.fs.mkdir(this.abs(dir), { recursive: true });
+    this.dirs.add(dir);
+  }
+
+  run(cmd, args, timeoutMs = 120000) {
+    return new Promise((resolve) => {
+      let out = '', err = '', done = false, child, timer;
+      const finish = (code) => { if (done) return; done = true; clearTimeout(timer); resolve({ code, stdout: out, stderr: err }); };
+      try { child = this.d.childProcess.spawn(cmd, args); }
+      catch (e) { resolve({ code: -1, stdout: '', stderr: String((e && e.message) || e) }); return; }
+      child.stdout.on('data', (c) => { out += c; });
+      child.stderr.on('data', (c) => { err += c; });
+      child.on('error', (e) => { err += String((e && e.message) || e); finish(-1); });
+      child.on('close', (code) => finish(code == null ? -3 : code));
+      child.on('exit', (code) => setTimeout(() => finish(code == null ? -3 : code), 250));
+      timer = setTimeout(() => { try { Promise.resolve(child.kill()).catch(() => {}); } catch { /* già chiuso */ } finish(-2); }, timeoutMs);
+    });
+  }
+
+  curlTo(url, destAbs, { headers = [], maxTime = 60, low = false } = {}) {
+    return (low ? this.semLow : this.sem).run(async () => {
+      const args = ['-sS', '-L', '--max-time', String(maxTime), '-A', 'ValutatoreCarte/' + VERSION, '-o', destAbs, '-w', '%{http_code}'];
+      for (const hd of headers) args.push('-H', hd);
+      args.push(url);
+      let r = await this.run(this.curl, args, (maxTime + 20) * 1000);
+      if (r.code === -1 && this.win && this.curl === 'curl.exe') {
+        this.curl = 'C:\\Windows\\System32\\curl.exe';
+        r = await this.run(this.curl, args, (maxTime + 20) * 1000);
+      }
+      if (r.code !== 0) throw new AppError(curlMessage(r), 'net');
+      return parseInt(String(r.stdout).trim().slice(-3), 10) || 0;
+    });
+  }
+
+  tmpPath() { return this.abs('tmp/r' + Date.now().toString(36) + '-' + (++this.seq) + '.tmp'); }
+
+  async http(url, opts = {}) {
+    const tmp = this.tmpPath();
+    try {
+      const status = await this.curlTo(url, tmp, opts);
+      return { status, body: await this.readTextAbs(tmp, true) };
+    } finally { this.d.fs.rm(tmp, { force: true }).catch(() => {}); }
+  }
+
+  // Scarica in un file definitivo solo se il sito risponde 200.
+  async download(url, rel, opts = {}) {
+    await this.ensureDir(rel);
+    const tmp = this.tmpPath();
+    try {
+      const status = await this.curlTo(url, tmp, opts);
+      if (status === 200) await this.d.fs.rename(tmp, this.abs(rel));
+      return status;
+    } finally { this.d.fs.rm(tmp, { force: true }).catch(() => {}); }
+  }
+
+  async readTextAbs(abs, missingOk) {
+    try { return await this.d.fs.readFile(abs, 'utf8'); }
+    catch (e) {
+      const m = String((e && e.message) || e);
+      if (m.startsWith('ENOENT') && missingOk) return '';
+      if (m.startsWith('EFBIG')) return new TextDecoder().decode(await this.readSplit(abs));
+      throw e;
+    }
+  }
+  async readBytesAbs(abs) {
+    try { return await this.d.fs.readFile(abs); }
+    catch (e) {
+      if (String((e && e.message) || e).startsWith('EFBIG')) return this.readSplit(abs);
+      throw e;
+    }
+  }
+
+  // File oltre il limite di lettura: lo divide in pezzi sul disco e li rilegge uno a uno.
+  async readSplit(abs) {
+    const chunk = 262144;
+    let names = [];
+    if (this.win) {
+      const q = abs.replace(/'/g, "''");
+      const ps = "$p='" + q + "';$b=[IO.File]::ReadAllBytes($p);$n=" + chunk + ";$k=[int][Math]::Ceiling($b.Length/$n);for($i=0;$i -lt $k;$i++){$l=[Math]::Min($n,$b.Length-$i*$n);$c=New-Object byte[] $l;[Array]::Copy($b,$i*$n,$c,0,$l);[IO.File]::WriteAllBytes($p+'.part'+$i,$c)};Write-Output $k";
+      const r = await this.run('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', ps], 180000);
+      const n = parseInt(String(r.stdout).trim(), 10) || 0;
+      if (r.code !== 0 || !n) throw new AppError('File troppo grande da leggere. ' + String(r.stderr).slice(0, 200));
+      for (let i = 0; i < n; i++) names.push(abs + '.part' + i);
+    } else {
+      const r = await this.run('split', ['-b', String(chunk), '-a', '5', abs, abs + '.part'], 180000);
+      if (r.code !== 0) throw new AppError('File troppo grande da leggere. ' + String(r.stderr).slice(0, 200));
+      const dir = abs.slice(0, abs.lastIndexOf(this.sep)), base = abs.slice(abs.lastIndexOf(this.sep) + 1) + '.part';
+      names = (await this.d.fs.readdir(dir)).filter((e) => e.name.startsWith(base)).map((e) => dir + this.sep + e.name).sort();
+    }
+    const parts = [];
+    let size = 0;
+    for (const nm of names) {
+      const b = await this.d.fs.readFile(nm);
+      parts.push(b); size += b.length;
+      this.d.fs.rm(nm, { force: true }).catch(() => {});
+    }
+    const all = new Uint8Array(size);
+    let off = 0;
+    for (const b of parts) { all.set(b, off); off += b.length; }
+    return all;
+  }
+
+  readText(rel) { return this.readTextAbs(this.abs(rel), true); }
+  readBytes(rel) { return this.readBytesAbs(this.abs(rel)); }
+  async readJson(rel) {
+    const t = await this.readText(rel);
+    if (!t) return null;
+    try { return JSON.parse(t); } catch { return null; }
+  }
+  async writeJson(rel, obj) {
+    await this.ensureDir(rel);
+    await this.d.fs.writeFile(this.abs(rel), JSON.stringify(obj), 'utf8');
+  }
+  async remove(rel) { await this.d.fs.rm(this.abs(rel), { force: true }).catch(() => {}); }
+  async exists(rel) { try { return await this.d.fs.exists(this.abs(rel)); } catch { return false; } }
+  async list(relDir) {
+    try { return (await this.d.fs.readdir(this.abs(relDir))).filter((e) => e.isFile).map((e) => e.name); }
+    catch { return []; }
+  }
+
+  async imageUrl(url, key) {
+    const rel = 'immagini/' + key;
+    if (!(await this.exists(rel))) {
+      const st = await this.download(url, rel, { maxTime: 30, low: true });
+      if (st !== 200) return null;
+    }
+    const bytes = await this.readBytesAbs(this.abs(rel));
+    const ext = key.split('.').pop().toLowerCase();
+    const mime = ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : ext === 'gif' ? 'image/gif' : 'image/jpeg';
+    return URL.createObjectURL(new Blob([bytes], { type: mime }));
+  }
+
+  async print() { return this.d.window.print(); }
+  async openFolder() { return this.d.shell.openPath(this.root); }
+}
+
+/* ===================== esempio senza rete (pagina non installata) ===================== */
+const DEMO_GAMES = [
+  { id: 5, name: 'Pokemon', display_name: 'Pokémon' },
+  { id: 15, name: 'One Piece', display_name: 'One Piece' },
+  { id: 9, name: 'Dragon Ball Super', display_name: 'Dragon Ball Super' },
+  { id: 1, name: 'Magic', display_name: 'Magic: the Gathering' },
+  { id: 4, name: 'YuGiOh', display_name: 'Yu-Gi-Oh!' },
+  { id: 18, name: 'Lorcana', display_name: 'Lorcana' },
+];
+const DEMO_PREFIX = { 5: 'pokemon', 15: 'onepiece', 9: 'dbs', 1: 'mtg', 4: 'yugioh', 18: 'lorcana' };
+const DEMO_CT_CONDS = ['Near Mint', 'Slightly Played', 'Moderately Played', 'Played', 'Heavily Played', 'Poor'];
+const DEMO_EXPS = [
+  { id: 9101, game_id: 5, code: 'ES128', name: 'Set di esempio 128', langs: ['it', 'en', 'fr', 'de', 'es', 'pt'] },
+  { id: 9102, game_id: 5, code: 'ES30', name: 'Collezione 30 (esempio)', langs: ['it', 'en', 'fr', 'de', 'es', 'pt', 'jp'] },
+  { id: 9103, game_id: 5, code: 'ESJP', name: 'Set giapponese (esempio)', langs: ['jp', 'kr', 'zh-CN'] },
+  { id: 9201, game_id: 15, code: 'OP01', name: 'Set One Piece di esempio', langs: ['en', 'jp', 'fr'] },
+  { id: 9301, game_id: 9, code: 'FB01', name: 'Set Dragon Ball di esempio', langs: ['en', 'jp', 'fr', 'it'] },
+  { id: 9401, game_id: 1, code: 'ESM', name: 'Set Magic di esempio', langs: ['en', 'it', 'jp', 'de', 'fr'] },
+  { id: 9501, game_id: 4, code: 'ESY', name: 'Set Yu-Gi-Oh! di esempio', langs: ['it', 'en', 'de', 'fr'] },
+  { id: 9601, game_id: 18, code: 'ESL', name: 'Set Lorcana di esempio', langs: ['en', 'it', 'fr', 'de'] },
+];
+// [id, espansione, nome, versione, numero, rarità, id Cardmarket, prezzo base]
+const DEMO_CARDS = [
+  [910101, 9101, 'Pikachu', '', '042/128', 'Common', 7001, 1.8],
+  [910102, 9101, 'Charizard ex', '', '006/128', 'Double Rare', 7002, 24],
+  [910103, 9101, 'Eevee', '', '101', 'Common', 7003, 0.6],
+  [910104, 9101, 'Mewtwo', 'Illustrazione speciale', '150/128', 'Special Illustration Rare', 7004, 62],
+  [910105, 9101, 'Gengar', '', '057', 'Rare', 7005, 3.4],
+  [910201, 9102, 'Pikachu', '', '020/030', 'Promo', 7011, 9.5],
+  [910202, 9102, 'Pikachu', '', '001/030', 'Promo', 7012, 6],
+  [910203, 9102, 'Pikachu', '', '030/030', 'Promo', 7013, 14],
+  [910301, 9103, 'Pikachu', '', '042/071', 'Common', 7021, 1.2],
+  [910302, 9103, 'Charizard ex', '', '013/071', 'Double Rare', 7022, 18],
+  [920101, 9201, 'Monkey D. Luffy', '', 'OP01-003', 'Leader', 7101, 4.5],
+  [920102, 9201, 'Roronoa Zoro', '', 'OP01-025', 'Super Rare', 7102, 12],
+  [920103, 9201, 'Roronoa Zoro', 'Parallela', 'OP01-025', 'Super Rare', 7103, 85],
+  [920104, 9201, 'Nami', '', 'OP01-016', 'Rare', 7104, 2.2],
+  [930101, 9301, 'Son Goku', '', 'FB01-001', 'Leader', 7201, 3],
+  [930102, 9301, 'Vegeta', '', 'FB01-015', 'Super Rare', 7202, 7.5],
+  [940101, 9401, 'Drago di esempio', '', '123', 'Mythic', 7301, 15],
+  [940102, 9401, 'Mago di esempio', '', '045', 'Rare', 7302, 2.5],
+  [950101, 9501, 'Guerriero di esempio', '', 'ESY-IT001', 'Ultra Rare', 7401, 8],
+  [960101, 9601, 'Eroe di esempio', '', '12/204', 'Legendary', 7501, 19],
+];
+function demoRng(seed) {
+  let a = seed >>> 0;
+  return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function demoBlueprints(expId) {
+  const exp = DEMO_EXPS.find((e) => e.id === expId);
+  if (!exp) return [];
+  const pre = DEMO_PREFIX[exp.game_id];
+  return DEMO_CARDS.filter((c) => c[1] === expId).map((c) => ({
+    id: c[0], name: c[2], version: c[3] || null, game_id: exp.game_id, category_id: 1000 + exp.game_id, expansion_id: expId,
+    fixed_properties: { collector_number: c[4], [pre + '_rarity']: c[5] }, card_market_ids: [c[6]], tcg_player_id: null, image_url: '/uploads/esempio/' + c[0] + '.png',
+    editable_properties: [
+      { name: 'condition', type: 'string', possible_values: DEMO_CT_CONDS },
+      { name: pre + '_language', type: 'string', possible_values: exp.langs },
+      { name: 'signed', type: 'boolean' }, { name: 'altered', type: 'boolean' },
+    ],
+  }));
+}
+function demoListings(bpId, lang, foil) {
+  const card = DEMO_CARDS.find((c) => c[0] === bpId);
+  if (!card) return [];
+  const exp = DEMO_EXPS.find((e) => e.id === card[1]);
+  const pre = DEMO_PREFIX[exp.game_id];
+  let seed = bpId; for (const ch of lang) seed = (seed * 31 + ch.charCodeAt(0)) | 0;
+  const rnd = demoRng(seed + (foil ? 7 : 0));
+  const condMul = [1, 0.86, 0.7, 0.56, 0.4, 0.24], condW = [0.45, 0.65, 0.77, 0.87, 0.95, 1];
+  const countries = ['IT', 'IT', 'IT', 'DE', 'FR', 'ES', 'IT', 'NL'];
+  const langMul = { it: 1.05, jp: 0.8, en: 1, fr: 0.9, de: 0.92, es: 0.88, pt: 0.85 };
+  const out = [];
+  for (let i = 0; i < 34; i++) {
+    const r = rnd(); const ci = condW.findIndex((w) => r <= w);
+    const l = lang || exp.langs[Math.floor(rnd() * exp.langs.length)];
+    const reverse = pre === 'pokemon' && rnd() < 0.2;
+    const price = card[7] * condMul[ci] * (0.88 + rnd() * 0.5) * (langMul[l] || 0.9) * (reverse ? 1.35 : 1) * (foil ? 1.8 : 1);
+    const hash = { condition: DEMO_CT_CONDS[ci], [pre + '_language']: l, signed: false, altered: false };
+    if (pre === 'pokemon') hash.pokemon_reverse = reverse;
+    if (pre === 'mtg') hash.mtg_foil = !!foil;
+    out.push({
+      id: bpId * 100 + i, blueprint_id: bpId, name_en: card[2], quantity: 1 + Math.floor(rnd() * 4), description: '',
+      price: { cents: Math.max(5, Math.round(price * 100)), currency: 'EUR' }, properties_hash: hash,
+      expansion: { id: exp.id, code: exp.code, name_en: exp.name }, graded: rnd() < 0.03, on_vacation: false, bundle_size: 1,
+      user: { id: 100 + i, username: 'negozio' + (100 + Math.floor(rnd() * 900)), can_sell_via_hub: rnd() < 0.7, country_code: countries[Math.floor(rnd() * countries.length)], user_type: rnd() < 0.55 ? 'pro' : 'normal' },
+    });
+  }
+  return out.sort((a, b) => a.price.cents - b.price.cents).slice(0, 25);
+}
+// carte che nell'esempio esistono solo nel catalogo Cardmarket: [id prodotto, nome, id espansione Cardmarket, prezzo base]
+const DEMO_CM_ONLY = [[7901, 'Snorlax', 59101, 5.5], [7902, 'Raichu [Promo fiera]', 59999, 12]];
+const DEMO_CM_GAME = { 6: 5, 18: 15, 13: 9, 1: 1, 3: 4, 19: 18 };
+function demoProducts(cmGameId) {
+  const gameId = DEMO_CM_GAME[cmGameId];
+  const exps = new Set(DEMO_EXPS.filter((e) => e.game_id === gameId).map((e) => e.id));
+  const products = DEMO_CARDS.filter((c) => exps.has(c[1])).map((c) => ({ idProduct: c[6], name: c[2], idCategory: 1, categoryName: 'Single', idExpansion: 50000 + c[1], idMetacard: c[6], dateAdded: '2026-01-01 00:00:00' }));
+  if (cmGameId === 6) for (const x of DEMO_CM_ONLY) products.push({ idProduct: x[0], name: x[1], idCategory: 1, categoryName: 'Single', idExpansion: x[2], idMetacard: x[0], dateAdded: '2026-01-01 00:00:00' });
+  return { version: 1, createdAt: new Date().toISOString(), products };
+}
+function demoGuide() {
+  const r2 = (x) => Math.round(x * 100) / 100;
+  return {
+    version: 1, createdAt: new Date().toISOString(),
+    priceGuides: DEMO_CARDS.concat(DEMO_CM_ONLY.map((x) => [0, 0, x[1], '', '', '', x[0], x[3]])).map((c) => ({
+      idProduct: c[6], idCategory: 1, avg: r2(c[7] * 1.04), low: r2(c[7] * 0.55), trend: r2(c[7] * 1.02), avg1: r2(c[7] * 1.08), avg7: r2(c[7] * 1.0), avg30: r2(c[7] * 0.97),
+      'avg-holo': r2(c[7] * 1.4), 'low-holo': r2(c[7] * 0.8), 'trend-holo': r2(c[7] * 1.38), 'avg1-holo': r2(c[7] * 1.45), 'avg7-holo': r2(c[7] * 1.36), 'avg30-holo': r2(c[7] * 1.3),
+    })),
+  };
+}
+function demoRoute(url) {
+  const u = new URL(url);
+  const qs = u.searchParams;
+  if (u.hostname === 'api.cardtrader.com') {
+    const p = u.pathname.replace('/api/v2', '');
+    if (p === '/info') return { id: 1, name: 'Account di esempio' };
+    if (p === '/games') return { array: DEMO_GAMES };
+    if (p === '/categories') {
+      const g = Number(qs.get('game_id'));
+      return DEMO_GAMES.filter((x) => !g || x.id === g).map((x) => ({
+        id: 1000 + x.id, name: x.display_name + ' Singles', game_id: x.id,
+        properties: [{ name: 'condition', type: 'string', possible_values: DEMO_CT_CONDS }, { name: DEMO_PREFIX[x.id] + '_language', type: 'string', possible_values: ['en', 'it', 'fr', 'de', 'es', 'pt', 'jp'] }],
+      }));
+    }
+    if (p === '/expansions') return DEMO_EXPS.map(({ id, game_id, code, name }) => ({ id, game_id, code, name }));
+    if (p === '/blueprints/export') return demoBlueprints(Number(qs.get('expansion_id')));
+    if (p === '/marketplace/products') { const id = Number(qs.get('blueprint_id')); return { [id]: demoListings(id, qs.get('language') || '', qs.get('foil') === 'true') }; }
+    return null;
+  }
+  if (u.hostname === 'downloads.s3.cardmarket.com') {
+    const pm = u.pathname.match(/products_singles_(\d+)/);
+    return pm ? demoProducts(Number(pm[1])) : demoGuide();
+  }
+  if (u.hostname === 'api.tcgdex.net') return u.pathname.includes('/en/') ? [{ id: 'es128', name: 'Set di esempio 128', cardCount: { official: 128, total: 150 } }] : [];
+  return null;
+}
+
+class DemoBackend {
+  constructor() { this.kind = 'demo'; this.files = new Map(); this.rootLabel = 'memoria della pagina (esempio)'; }
+  async init() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('valutatore-esempio') || '{}');
+      for (const [k, v] of Object.entries(saved)) this.files.set(k, v);
+    } catch { /* senza memoria locale si parte da zero */ }
+  }
+  persist() {
+    try {
+      const keep = {};
+      for (const [k, v] of this.files) if (k === 'config.json' || k.startsWith('storico/')) keep[k] = v;
+      localStorage.setItem('valutatore-esempio', JSON.stringify(keep));
+    } catch { /* facoltativo */ }
+  }
+  async http(url) {
+    await sleep(140);
+    const r = demoRoute(url);
+    return r == null ? { status: 404, body: '{}' } : { status: 200, body: JSON.stringify(r) };
+  }
+  async download(url, rel) {
+    await sleep(140);
+    const r = demoRoute(url);
+    if (r == null) return 404;
+    this.files.set(rel, JSON.stringify(r));
+    return 200;
+  }
+  async readText(rel) { return this.files.get(rel) || ''; }
+  async readBytes(rel) { return new TextEncoder().encode(this.files.get(rel) || ''); }
+  async readJson(rel) { const t = this.files.get(rel); try { return t ? JSON.parse(t) : null; } catch { return null; } }
+  async writeJson(rel, obj) { this.files.set(rel, JSON.stringify(obj)); this.persist(); }
+  async remove(rel) { this.files.delete(rel); this.persist(); }
+  async exists(rel) { return this.files.has(rel); }
+  async list(relDir) { const pre = relDir.replace(/\/$/, '') + '/'; return [...this.files.keys()].filter((k) => k.startsWith(pre) && !k.slice(pre.length).includes('/')).map((k) => k.slice(pre.length)); }
+  async imageUrl() { return null; }
+  async print() { throw new AppError("La stampa funziona nell'app installata sul PC."); }
+  async openFolder() { throw new AppError("La cartella dati esiste solo nell'app installata sul PC."); }
+}
+
+/* ===================== telefono (o pagina non installata): dati caricati dal PC nello spazio privato dell'account ===================== */
+class RemoteBackend {
+  constructor(link) { this.kind = 'remote'; this.db = link.db; this.uid = link.uid; this.index = link.index; this.rootLabel = 'dati caricati dal PC'; this.mem = new Map(); this.idb = null; }
+  async init() {
+    try {
+      this.idb = await new Promise((res, rej) => {
+        const rq = indexedDB.open('valutatore-carte', 1);
+        rq.onupgradeneeded = () => rq.result.createObjectStore('kv');
+        rq.onsuccess = () => res(rq.result);
+        rq.onerror = () => rej(rq.error);
+      });
+    } catch { this.idb = null; }
+  }
+  kvGet(key) {
+    if (!this.idb) return Promise.resolve(this.mem.get(key));
+    return new Promise((res) => {
+      try { const rq = this.idb.transaction('kv').objectStore('kv').get(key); rq.onsuccess = () => res(rq.result); rq.onerror = () => res(undefined); }
+      catch { res(undefined); }
+    });
+  }
+  kvSet(key, val) {
+    if (!this.idb) { this.mem.set(key, val); return Promise.resolve(); }
+    return new Promise((res) => {
+      try { const tx = this.idb.transaction('kv', 'readwrite'); tx.objectStore('kv').put(val, key); tx.oncomplete = () => res(); tx.onerror = () => res(); tx.onabort = () => res(); }
+      catch { res(); }
+    });
+  }
+  root() { return this.db.doc('data/users/' + this.uid + '/telefono'); }
+  gameCol(gameId) { return this.root().collection('g' + gameId); }
+  async docData(ref) {
+    for (let i = 0; i < 4; i++) {
+      try { const snap = await ref.get(); return snap.exists ? snap.data() : null; }
+      catch (e) {
+        const code = (e && e.code) || '';
+        if (code === 'resource_exhausted' || code === 'unavailable') { await sleep(1500 * (i + 1)); continue; }
+        throw new AppError('Dati non raggiungibili (' + (code || (e && e.message) || 'errore') + ').');
+      }
+    }
+    throw new AppError('Dati non raggiungibili: troppe richieste, riprova tra poco.');
+  }
+  meta(gameId) { return this.docData(this.gameCol(gameId).doc('meta')); }
+  // un blocco di catalogo o di prezzi: dalla copia sul dispositivo se è della stessa versione, altrimenti dallo spazio condiviso
+  async chunk(gameId, docId, version, fresh) {
+    const key = 'g' + gameId + '/' + docId;
+    if (!fresh) {
+      const c = await this.kvGet(key);
+      if (c && c.v === version && typeof c.j === 'string') return JSON.parse(c.j);
+    }
+    const d = await this.docData(this.gameCol(gameId).doc(docId));
+    if (!d || typeof d.j !== 'string') return null;
+    await this.kvSet(key, { v: version, j: d.j });
+    return JSON.parse(d.j);
+  }
+  async readJson(rel) { return rel === 'config.json' ? (await this.kvGet('config')) || null : null; }
+  async writeJson(rel, obj) { if (rel === 'config.json') await this.kvSet('config', obj); }
+  async readText() { return ''; }
+  async readBytes() { return new Uint8Array(); }
+  async remove() {}
+  async exists() { return false; }
+  async list() { return []; }
+  async http() { throw new AppError('Da qui i siti dei prezzi non sono raggiungibili: i dati arrivano dal PC.'); }
+  async download() { return 0; }
+  async imageUrl() { return null; }
+  async print() { throw new AppError("Da qui la stampa non è disponibile: usa «Copia riepilogo», oppure stampa dall'app sul PC."); }
+  async openFolder() { throw new AppError('La cartella dati è sul PC.'); }
+}
+
+/* ===================== app web autonoma: dati cifrati pubblicati ogni giorno accanto alla pagina ===================== */
+// Fuori da Claude la pagina legge i file "data/…" pubblicati insieme a lei. Sono compressi e cifrati con il codice
+// dell'app: senza codice non si leggono. Storico, lotto e impostazioni restano su questo dispositivo.
+class StaticBackend {
+  constructor() { this.kind = 'remote'; this.standalone = true; this.rootLabel = 'questo dispositivo'; this.idb = null; this.mem = new Map(); this.key = null; this.index = { games: {} }; this.locked = true; }
+  async init() {}
+  async prepare() {
+    try {
+      this.idb = await new Promise((res, rej) => {
+        const rq = indexedDB.open('valutatore-carte-app', 1);
+        rq.onupgradeneeded = () => rq.result.createObjectStore('kv');
+        rq.onsuccess = () => res(rq.result);
+        rq.onerror = () => rej(rq.error);
+      });
+    } catch { this.idb = null; }
+    let idx = null;
+    try { const r = await fetch('data/index.json', { cache: 'no-store' }); if (r.ok) idx = await r.json(); } catch { /* senza rete si usa l'ultima copia */ }
+    if (idx && idx.games) await this.kvSet('index', idx); else idx = await this.kvGet('index');
+    if (!idx || !idx.games) throw new AppError('I dati non sono ancora stati pubblicati, oppure manca la rete. Riprova tra poco.');
+    this.index = idx;
+    const raw = await this.kvGet('key');
+    if (raw) {
+      try {
+        this.key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+        this.locked = (await this.verify()) === 'bad';
+      } catch { this.key = null; this.locked = true; }
+    }
+  }
+  kvGet(key) {
+    if (!this.idb) return Promise.resolve(this.mem.get(key));
+    return new Promise((res) => {
+      try { const rq = this.idb.transaction('kv').objectStore('kv').get(key); rq.onsuccess = () => res(rq.result); rq.onerror = () => res(undefined); }
+      catch { res(undefined); }
+    });
+  }
+  kvSet(key, val) {
+    if (!this.idb) { this.mem.set(key, val); return Promise.resolve(); }
+    return new Promise((res) => {
+      try { const tx = this.idb.transaction('kv', 'readwrite'); tx.objectStore('kv').put(val, key); tx.oncomplete = () => res(); tx.onerror = () => res(); tx.onabort = () => res(); }
+      catch { res(); }
+    });
+  }
+  kvDel(key) {
+    if (!this.idb) { this.mem.delete(key); return Promise.resolve(); }
+    return new Promise((res) => {
+      try { const tx = this.idb.transaction('kv', 'readwrite'); tx.objectStore('kv').delete(key); tx.oncomplete = () => res(); tx.onerror = () => res(); }
+      catch { res(); }
+    });
+  }
+  kvKeys() {
+    if (!this.idb) return Promise.resolve([...this.mem.keys()]);
+    return new Promise((res) => {
+      try { const rq = this.idb.transaction('kv').objectStore('kv').getAllKeys(); rq.onsuccess = () => res(rq.result.map(String)); rq.onerror = () => res([]); }
+      catch { res([]); }
+    });
+  }
+  // scarica un file, lo decifra e lo decomprime: restituisce il testo
+  async open(path) {
+    let r;
+    try { r = await fetch(path, { cache: 'no-store' }); } catch { throw new AppError('Rete assente: non riesco a scaricare i dati.', 'net'); }
+    if (!r.ok) throw new AppError('Dati non trovati (' + r.status + ').', 'http');
+    const buf = new Uint8Array(await r.arrayBuffer());
+    let plain;
+    try { plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(0, 12) }, this.key, buf.slice(12)); }
+    catch { throw new AppError('Codice non valido per questi dati.', 'code'); }
+    return new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  }
+  async verify() {
+    try { return (await this.open('data/check.bin')) === 'valutatore-carte' ? 'ok' : 'bad'; }
+    catch (e) { return e.code === 'code' ? 'bad' : 'offline'; }
+  }
+  async unlock(code) {
+    try {
+      const salt = Uint8Array.from(atob(this.index.salt), (ch) => ch.charCodeAt(0));
+      const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(code).trim()), 'PBKDF2', false, ['deriveKey']);
+      this.key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: this.index.iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, true, ['decrypt']);
+      const res = await this.verify();
+      if (res !== 'ok') { this.key = null; return res; }
+      await this.kvSet('key', new Uint8Array(await crypto.subtle.exportKey('raw', this.key)));
+      this.locked = false;
+      return 'ok';
+    } catch { this.key = null; return 'bad'; }
+  }
+  async cached(key, version, path, fresh) {
+    if (!fresh) {
+      const c = await this.kvGet(key);
+      if (c && c.v === version && typeof c.j === 'string') return c.j;
+    }
+    try {
+      const j = await this.open(path);
+      await this.kvSet(key, { v: version, j });
+      return j;
+    } catch (e) {
+      // senza rete va bene anche la copia di una versione precedente
+      const c = await this.kvGet(key);
+      if (c && typeof c.j === 'string' && e.code === 'net') return c.j;
+      throw e;
+    }
+  }
+  async meta(gameId) {
+    const g = this.index.games['g' + gameId];
+    if (!g) return null;
+    return JSON.parse(await this.cached('g' + gameId + '/meta', String(g.catalogAt) + ':' + g.pricesDay, 'data/g' + gameId + '/meta.bin'));
+  }
+  async chunk(gameId, docId, version, fresh) {
+    return JSON.parse(await this.cached('g' + gameId + '/' + docId, version, 'data/g' + gameId + '/' + docId + '.bin', fresh));
+  }
+  async readJson(rel) { return (await this.kvGet('f:' + rel)) || null; }
+  async writeJson(rel, obj) { await this.kvSet('f:' + rel, obj); }
+  async readText() { return ''; }
+  async readBytes() { return new Uint8Array(); }
+  async remove(rel) { await this.kvDel('f:' + rel); }
+  async exists(rel) { return (await this.kvGet('f:' + rel)) != null; }
+  async list(relDir) { const pre = 'f:' + relDir.replace(/\/$/, '') + '/'; return (await this.kvKeys()).filter((k) => k.startsWith(pre)).map((k) => k.slice(pre.length)); }
+  async http() { throw new AppError('Qui i prezzi arrivano dai dati pubblicati ogni giorno.'); }
+  async download() { return 0; }
+  async imageUrl() { return null; }
+  async print() { window.print(); return true; }
+  async openFolder() { throw new AppError('I dati sono salvati dentro questa app, sul dispositivo.'); }
+}
+
+async function detectRemote() {
+  const [db, user] = await Promise.all([claudeUse('db'), claudeUse('user')]);
+  if (!db || !user) return null;
+  const uid = await user.id();
+  if (!uid) return null;
+  const ref = db.doc('data/users/' + uid + '/telefono');
+  for (let i = 0; i < 3; i++) {
+    let snap;
+    try { snap = await ref.get(); } catch { return null; }
+    if (snap.exists) { const d = snap.data() || {}; return d.games && Object.keys(d.games).length ? { db, uid, index: clone(d) } : null; }
+    if (!snap.metadata || !snap.metadata.fromCache) return null;
+    await sleep(1200);
+  }
+  return null;
+}
+
+/* ===================== stato dell'app ===================== */
+const DAY = 86400000;
+const state = {
+  backend: null, token: '', tokenOk: null, accountName: '',
+  settings: clone(DEFAULT_SETTINGS),
+  ui: { gameId: null, lang: {}, mode: 'valutazione' },
+  games: [], catalog: null,
+  query: '', results: { total: 0, list: [] }, pq: null,
+  card: null, cardGen: 0,
+  lot: { customer: '', note: '', items: [] },
+  history: [], histSel: null, histQuery: '',
+  sync: 'local',
+  logs: [], view: 'valuta',
+};
+
+function log(msg, level = 'info') {
+  state.logs.push({ t: Date.now(), level, msg: String(msg) });
+  if (state.logs.length > 250) state.logs.shift();
+  if (typeof renderLog === 'function') renderLog();
+}
+
+/* ===================== CardTrader ===================== */
+const CT = {
+  base: 'https://api.cardtrader.com/api/v2',
+  chain: Promise.resolve(), last: 0,
+  async get(path, { market = false, maxTime = 60 } = {}) {
+    const b = state.backend;
+    if (b.kind === 'desktop' && !state.token) throw new AppError('Manca il token CardTrader: incollalo nelle Impostazioni.', 'token');
+    if (market) await this.marketSlot();
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const { status, body } = await b.http(this.base + path, { headers: ['Authorization: Bearer ' + state.token, 'Accept: application/json'], maxTime });
+      if (status === 429) { await sleep(2500 * (attempt + 1)); continue; }
+      if (status === 401) throw new AppError('CardTrader non riconosce il token. Controllalo nelle Impostazioni.', 'token');
+      if (status === 403) throw new AppError('CardTrader ha rifiutato la richiesta (403). Può essere in manutenzione: riprova tra qualche minuto.', 'http');
+      if (status < 200 || status >= 300) throw new AppError('CardTrader ha risposto con un errore (' + status + ').', 'http');
+      try { return JSON.parse(body); }
+      catch { throw new AppError('Risposta di CardTrader non leggibile: il sito può essere in manutenzione.', 'http'); }
+    }
+    throw new AppError('CardTrader chiede di rallentare. Riprova tra un minuto.', 'rate');
+  },
+  // Le offerte del mercato accettano una richiesta al secondo.
+  marketSlot() {
+    const run = async () => { const wait = this.last + 1150 - Date.now(); if (wait > 0) await sleep(wait); this.last = Date.now(); };
+    this.chain = this.chain.then(run, run);
+    return this.chain;
+  },
+};
+
+async function cachedJson(rel, maxAge, fetcher) {
+  const b = state.backend;
+  const c = await b.readJson(rel);
+  if (c && c.at && c.data && Date.now() - c.at < maxAge) return c.data;
+  try {
+    const data = await fetcher();
+    await b.writeJson(rel, { at: Date.now(), data });
+    return data;
+  } catch (e) {
+    if (c && c.data) { log('Uso la copia salvata di ' + rel + ' (' + e.message + ')', 'warn'); return c.data; }
+    throw e;
+  }
+}
+const loadGames = () => cachedJson('catalogo/games.json', 7 * DAY, async () =>
+  asArray(await CT.get('/games')).map((g) => ({ id: g.id, name: String(g.name || ''), display_name: String(g.display_name || g.name || '') })));
+const loadExpansions = (force) => cachedJson('catalogo/expansions.json', force ? 0 : DAY / 2, async () =>
+  asArray(await CT.get('/expansions')).map((e) => ({ id: e.id, game_id: e.game_id, code: String(e.code || ''), name: String(e.name || '') })));
+
+// Prezzi compatti per il telefono: [minimo, tendenza, 7 giorni, 30 giorni, e gli stessi quattro per la versione holo/foil]
+function pxOf(row) {
+  const sp = (b) => row[b + '-holo'] || row[b + '-foil'] || row[b + '-reverse'] || 0;
+  const a = [row.low || 0, row.trend || 0, row.avg7 || 0, row.avg30 || 0, sp('low'), sp('trend'), sp('avg7'), sp('avg30')];
+  while (a.length && !a[a.length - 1]) a.pop();
+  return a.length ? a : 0;
+}
+function pxToGuide(px) {
+  if (!Array.isArray(px)) return null;
+  const v = (i) => (px[i] > 0 ? px[i] : null);
+  return { idProduct: 0, low: v(0), trend: v(1), avg7: v(2), avg30: v(3), 'low-holo': v(4), 'trend-holo': v(5), 'avg7-holo': v(6), 'avg30-holo': v(7) };
+}
+const slim = (r) => [r.id, r.name, r.ver, r.exp, r.num, r.rar, r.cm, r.img];
+const unslim = (a) => ({ id: a[0], name: a[1] || '', ver: a[2] || '', exp: a[3], num: a[4] || '', rar: a[5] || '', cm: a[6] || [], img: a[7] || '' });
+const setKey = (name) => norm(name).split(' ').filter((w) => !['pokemon', 'tcg', 'the'].includes(w)).join('');
+const imgOf = (b) => String(b.image_url || (b.image && ((b.image.show && b.image.show.url) || b.image.url)) || '');
+
+/* ===================== catalogo di un gioco ===================== */
+class Catalog {
+  constructor(game) {
+    this.game = game; this.records = []; this.exp = new Map(); this.done = {}; this.langsByExp = {};
+    this.singles = new Set(); this.gameLangs = []; this.learned = {}; this.ext = {};
+    this.cmRecords = [];
+    this.alive = true; this.ready = false; this.building = false; this.progress = { done: 0, total: 0 };
+    this.errors = 0; this.error = ''; this.saving = Promise.resolve();
+  }
+  dir() { return 'catalogo/g' + this.game.id; }
+
+  async load(force = false) {
+    const b = state.backend;
+    if (b.kind === 'remote') return this.loadRemote(force);
+    try {
+      const cats = await cachedJson(this.dir() + '/categories.json', 7 * DAY, async () => asArray(await CT.get('/categories?game_id=' + this.game.id)));
+      const mine = cats.filter((c) => c.game_id == null || c.game_id === this.game.id);
+      const singles = mine.filter((c) => /single/i.test(c.name || ''));
+      for (const c of singles) this.singles.add(c.id);
+      for (const c of singles.length ? singles : mine) {
+        const lp = (c.properties || []).find((p) => /(^|_)language$/.test(p.name) && Array.isArray(p.possible_values));
+        if (lp) { this.gameLangs = lp.possible_values.map(String); break; }
+      }
+    } catch (e) {
+      if (e.code === 'token') throw e;
+      log('Categorie del gioco non disponibili: ' + e.message, 'warn');
+    }
+    if (!force) {
+      const meta = await b.readJson(this.dir() + '/meta.json');
+      if (meta && meta.v === 1) {
+        this.done = meta.done || {}; this.langsByExp = meta.langs || {};
+        for (let i = 0; i < (meta.parts || 0); i++) {
+          const part = await b.readJson(this.dir() + '/p' + i + '.json');
+          if (!this.alive) return;
+          if (Array.isArray(part)) for (const a of part) this.records.push(unslim(a));
+        }
+      }
+    }
+    this.learned = (await b.readJson(this.dir() + '/learned.json')) || {};
+    const exps = (await loadExpansions(force)).filter((e) => e.game_id === this.game.id);
+    if (!this.alive) return;
+    for (const e of exps) this.exp.set(e.id, { id: e.id, name: e.name, code: e.code, totalKey: '', softTotal: '', maxNum: 0, count: 0 });
+    for (const r of this.records) prepRecord(r, this.expOf(r.exp));
+    this.computeStats();
+    this.ready = true;
+    notifyCatalog();
+    const now = Date.now();
+    const ids = exps.map((e) => e.id);
+    const newest = new Set([...ids].sort((a, c) => c - a).slice(0, 12));
+    const todo = ids.filter((id) => !this.done[id] || (newest.has(id) && now - this.done[id] > 3 * DAY));
+    if (todo.length) await this.build(todo);
+    this.loadTotals();
+    this.loadCardmarket();
+    notifyCatalog();
+  }
+
+  // Telefono: catalogo e prezzi arrivano dai blocchi che l'app sul PC ha caricato nello spazio privato dell'account.
+  async loadRemote(fresh) {
+    const R = state.backend;
+    const meta = await R.meta(this.game.id);
+    if (!meta) throw new AppError(R.standalone ? 'Questo gioco non è tra quelli pubblicati.' : "Questo gioco non è ancora stato caricato dal PC: aprilo una volta nell'app sul PC.");
+    const exps = JSON.parse(meta.exps || '[]');
+    for (const [id, name, code, total] of exps) {
+      this.exp.set(id, { id, name: String(name || ''), code: String(code || ''), totalKey: '', softTotal: '', maxNum: 0, count: 0 });
+      if (total) this.ext[id] = String(total);
+    }
+    this.gameLangs = Array.isArray(meta.langs) ? meta.langs.map(String) : [];
+    this.pricesAt = meta.pricesAt || null; this.pricesDay = meta.pricesDay || '';
+    this.building = true; this.remote = true; this.progress = { done: 0, total: meta.chunks || 0 };
+    notifyCatalog();
+    for (let i = 0; i < (meta.chunks || 0); i++) {
+      const rows = await R.chunk(this.game.id, 'c' + i, meta.catalogAt, fresh);
+      const px = meta.pricesDay ? await R.chunk(this.game.id, 'p' + i, meta.pricesDay, fresh) : null;
+      if (!this.alive) return;
+      (rows || []).forEach((a, k) => {
+        const e = exps[a[3]];
+        const rec = { id: a[0], name: String(a[1] || ''), ver: String(a[2] || ''), exp: e ? e[0] : -1, num: String(a[4] || ''), rar: '', cm: a[5] ? [a[5]] : [], img: '', px: px && px[k] ? px[k] : null };
+        this.records.push(prepRecord(rec, this.expOf(rec.exp)));
+      });
+      this.progress.done = i + 1;
+      notifyCatalog(true);
+    }
+    this.computeStats();
+    this.building = false; this.ready = true;
+    notifyCatalog();
+  }
+
+  // Seconda fonte di ricerca: le carte del catalogo pubblico Cardmarket che CardTrader non collega.
+  // Quel catalogo non ha il numero della carta né il nome del set: il set si ricava dalle carte collegate.
+  async loadCardmarket() {
+    const cmGame = cmGameFor(this.game);
+    if (!cmGame) return;
+    try {
+      const prods = await CmCatalog.get(cmGame);
+      if (!this.alive) return;
+      const linked = new Set(), prodExp = new Map(), tally = new Map(), toCt = new Map();
+      for (const p of prods) prodExp.set(p.id, p.exp);
+      for (const r of this.records) {
+        for (const raw of r.cm) {
+          const id = Number(raw);
+          linked.add(id);
+          const ce = prodExp.get(id);
+          if (ce == null) continue;
+          let m = tally.get(ce);
+          if (!m) tally.set(ce, (m = new Map()));
+          m.set(r.exp, (m.get(r.exp) || 0) + 1);
+        }
+      }
+      for (const [ce, m] of tally) {
+        let best = null, bc = 0;
+        for (const [k, c] of m) if (c > bc) { best = k; bc = c; }
+        toCt.set(ce, best);
+      }
+      const out = [];
+      for (const p of prods) {
+        if (!p.name || linked.has(p.id)) continue;
+        let expId = p.exp == null ? undefined : toCt.get(p.exp);
+        if (expId == null) {
+          expId = -Math.abs(Number(p.exp) || 0) - 1;
+          if (!this.exp.has(expId)) this.exp.set(expId, { id: expId, name: p.exp ? 'Set Cardmarket n. ' + p.exp : 'Set non indicato', code: '', totalKey: '', softTotal: '', maxNum: 0, count: 0 });
+        }
+        // alcuni nomi finiscono con sigla e numero, es. "Pikachu (PAF 131)": se c'è, il numero diventa cercabile
+        const m = p.name.match(/[([]\s*[A-Za-z0-9]{2,6}\s+(\d{1,4}[a-z]?)\s*[)\]]\s*$/);
+        out.push(prepRecord({ id: -p.id, name: p.name, ver: '', exp: expId, num: m ? m[1] : '', rar: '', cm: [p.id], img: '', src: 'cm' }, this.exp.get(expId)));
+      }
+      this.cmRecords = out;
+      log('Catalogo Cardmarket ' + cmGame.slug + ': ' + prods.length + ' prodotti, ' + out.length + ' non collegati da CardTrader.');
+      notifyCatalog();
+    } catch (e) { log('Catalogo Cardmarket non disponibile: ' + e.message, 'warn'); }
+  }
+
+  expOf(id) {
+    let e = this.exp.get(id);
+    if (!e) { e = { id, name: 'Set ' + id, code: '', totalKey: '', softTotal: '', maxNum: 0, count: 0 }; this.exp.set(id, e); }
+    return e;
+  }
+
+  ingest(expId, blueprints, replace) {
+    if (replace) this.records = this.records.filter((r) => r.exp !== expId);
+    const exp = this.expOf(expId);
+    const anyProps = blueprints.some((b) => Array.isArray(b.editable_properties));
+    for (const b of blueprints) {
+      if (!b || b.id == null) continue;
+      const props = Array.isArray(b.editable_properties) ? b.editable_properties : [];
+      const fp = b.fixed_properties || {};
+      const hasCond = props.some((p) => p && p.name === 'condition');
+      const number = fp.collector_number != null ? fp.collector_number : b.collector_number != null ? b.collector_number : b.card_number != null ? b.card_number : b.number;
+      const single = !anyProps ? (this.singles.size ? this.singles.has(b.category_id) : true)
+        : this.singles.size ? (this.singles.has(b.category_id) || (hasCond && number != null)) : hasCond;
+      if (!single) continue;
+      if (!this.langsByExp[expId]) {
+        const lp = props.find((p) => p && /(^|_)language$/.test(p.name) && Array.isArray(p.possible_values));
+        if (lp) this.langsByExp[expId] = lp.possible_values.map(String);
+      }
+      const rarKey = Object.keys(fp).find((k) => /rarity$/.test(k));
+      const cm = Array.isArray(b.card_market_ids) ? b.card_market_ids.filter(Boolean) : b.card_market_id ? [b.card_market_id] : [];
+      this.records.push(prepRecord({
+        id: b.id, name: String(b.name || ''), ver: String(b.version || ''), exp: expId,
+        num: number == null ? '' : String(number), rar: rarKey ? String(fp[rarKey] || '') : '', cm, img: imgOf(b),
+      }, exp));
+    }
+    this.done[expId] = Date.now();
+  }
+
+  async build(ids) {
+    this.building = true; this.progress = { done: 0, total: ids.length }; this.errors = 0; this.error = '';
+    notifyCatalog();
+    const queue = [...ids].sort((a, c) => c - a);
+    let since = 0, fatal = null;
+    const worker = async () => {
+      while (queue.length && this.alive && !fatal) {
+        const id = queue.shift();
+        try {
+          const arr = asArray(await CT.get('/blueprints/export?expansion_id=' + id, { maxTime: 90 }));
+          if (!this.alive) return;
+          this.ingest(id, arr, !!this.done[id]);
+        } catch (e) {
+          this.errors++;
+          log('Set ' + id + ': ' + e.message, 'warn');
+          if (e.code === 'token' || e.code === 'rate' || (this.errors >= 6 && this.errors > this.progress.done * 0.5)) fatal = e;
+        }
+        this.progress.done++;
+        if (++since >= 150) { since = 0; this.computeStats(); await this.save(); }
+        notifyCatalog(true);
+      }
+    };
+    await Promise.all([worker(), worker(), worker()]);
+    this.computeStats();
+    if (this.alive) await this.save();
+    this.building = false;
+    if (fatal) this.error = fatal.message;
+    notifyCatalog();
+    if (fatal) throw fatal;
+  }
+
+  computeStats() {
+    const tally = new Map();
+    for (const e of this.exp.values()) { e.maxNum = 0; e.count = 0; e.totalKey = ''; }
+    for (const r of this.records) {
+      const e = this.expOf(r.exp);
+      e.count++;
+      if (/^\d+$/.test(r.k)) { const n = Number(r.k); if (n > e.maxNum) e.maxNum = n; }
+      if (r.tk) { let m = tally.get(r.exp); if (!m) tally.set(r.exp, (m = new Map())); m.set(r.tk, (m.get(r.tk) || 0) + 1); }
+    }
+    for (const [id, m] of tally) {
+      let best = '', bc = 0;
+      for (const [k, c] of m) if (c > bc) { best = k; bc = c; }
+      this.exp.get(id).totalKey = best;
+    }
+    for (const e of this.exp.values()) e.softTotal = e.totalKey ? '' : String(this.learned[e.id] || this.ext[e.id] || '');
+  }
+
+  save() {
+    this.saving = this.saving.then(async () => {
+      const b = state.backend, size = 4000, parts = Math.ceil(this.records.length / size);
+      for (let i = 0; i < parts; i++) await b.writeJson(this.dir() + '/p' + i + '.json', this.records.slice(i * size, (i + 1) * size).map(slim));
+      await b.writeJson(this.dir() + '/meta.json', { v: 1, parts, done: this.done, langs: this.langsByExp, count: this.records.length, savedAt: Date.now() });
+    }).catch((e) => log('Salvataggio del catalogo non riuscito: ' + e.message, 'warn'));
+    return this.saving;
+  }
+
+  // Totale ufficiale dei set Pokémon (il "128" di 042/128) quando CardTrader non lo riporta sulla carta.
+  async loadTotals() {
+    if (!squash(this.game.name + this.game.display_name).includes('pokemon')) return;
+    try {
+      const sets = await cachedJson('catalogo/tcgdex-sets.json', 7 * DAY, async () => {
+        const out = [];
+        for (const lang of ['en', 'ja']) {
+          const { status, body } = await state.backend.http('https://api.tcgdex.net/v2/' + lang + '/sets', { maxTime: 40 });
+          if (status !== 200) continue;
+          for (const s of asArray(JSON.parse(body))) if (s && s.cardCount && s.cardCount.official) out.push([String(s.id || ''), String(s.name || ''), s.cardCount.official]);
+        }
+        if (!out.length) throw new AppError('elenco vuoto');
+        return out;
+      });
+      const byName = new Map(), byCode = new Map();
+      for (const [id, name, n] of sets) {
+        const k = setKey(name); if (k && !byName.has(k)) byName.set(k, n);
+        const c = squash(id); if (c && !byCode.has(c)) byCode.set(c, n);
+      }
+      this.ext = {};
+      for (const e of this.exp.values()) {
+        const n = byName.get(setKey(e.name)) || byCode.get(squash(e.code));
+        if (n) this.ext[e.id] = String(n);
+      }
+      this.computeStats();
+      notifyCatalog();
+    } catch (e) { log('Totali dei set non disponibili: ' + e.message, 'warn'); }
+  }
+
+  async learn(expId, totalKey) {
+    const e = this.exp.get(expId);
+    if (!e || e.totalKey || !totalKey || this.learned[expId] === totalKey) return;
+    this.learned[expId] = totalKey;
+    this.computeStats();
+    await state.backend.writeJson(this.dir() + '/learned.json', this.learned).catch(() => {});
+  }
+
+  langsFor(rec) {
+    const l = this.langsByExp[rec.exp] || this.gameLangs;
+    return l && l.length ? l : DEFAULT_LANGS;
+  }
+  displayNumber(rec) {
+    if (!rec.num) return '';
+    if (rec.num.includes('/')) return rec.num;
+    const e = this.exp.get(rec.exp);
+    const t = e && /^\d+$/.test(rec.k) && /^\d+$/.test(e.totalKey || e.softTotal || '') ? e.totalKey || e.softTotal : '';
+    return t ? rec.num + '/' + t : rec.num;
+  }
+}
+
+/* ===================== file pubblici Cardmarket: listino prezzi e catalogo ===================== */
+async function readPublicJson(rel) {
+  let bytes = await state.backend.readBytes(rel);
+  if (bytes.length > 2 && bytes[0] === 0x1f && bytes[1] === 0x8b) {
+    // il file può arrivare compresso: lo apro qui
+    bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  }
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+// Scarica un file pubblico se la copia sul PC è più vecchia di maxAge; se il sito non risponde usa la copia.
+async function publicFile(url, rel, metaRel, key, maxAge, label) {
+  const b = state.backend;
+  const meta = (await b.readJson(metaRel)) || {};
+  const m = meta[key];
+  const fresh = m && Date.now() - m.at < maxAge && (await b.exists(rel));
+  if (!fresh) {
+    let st = 0, err = '';
+    try { st = await b.download(url, rel, { maxTime: 240 }); } catch (e) { err = e.message; }
+    if (st === 200) { meta[key] = { at: Date.now() }; await b.writeJson(metaRel, meta); }
+    else if (await b.exists(rel)) log(label + ' non aggiornato (' + (err || st) + '): uso quello salvato.', 'warn');
+    else throw new AppError(label + ' non disponibile (' + (err || 'errore ' + st) + ').');
+  }
+  try { return { json: await readPublicJson(rel), at: (meta[key] || {}).at || Date.now() }; }
+  catch (e) {
+    await b.remove(rel);
+    delete meta[key]; await b.writeJson(metaRel, meta).catch(() => {});
+    throw new AppError(label + ' non leggibile: verrà scaricato di nuovo.');
+  }
+}
+
+const Guide = {
+  mem: new Map(),
+  get(cmGame) {
+    if (!this.mem.has(cmGame.id)) this.mem.set(cmGame.id, this.load(cmGame).catch((e) => { this.mem.delete(cmGame.id); throw e; }));
+    return this.mem.get(cmGame.id);
+  },
+  async load(cmGame) {
+    const { json: j, at } = await publicFile('https://downloads.s3.cardmarket.com/productCatalog/priceGuide/price_guide_' + cmGame.id + '.json',
+      'listini/price_guide_' + cmGame.id + '.json', 'listini/meta.json', cmGame.id, 18 * 3600000, 'Listino Cardmarket');
+    const rows = Array.isArray(j) ? j : j.priceGuides || j.priceGuide || asArray(j);
+    const map = new Map();
+    for (const r of rows) if (r && r.idProduct != null) map.set(Number(r.idProduct), r);
+    log('Listino Cardmarket ' + cmGame.slug + ': ' + map.size + ' prodotti.');
+    return { map, createdAt: j.createdAt || null, at };
+  },
+};
+
+const CmCatalog = {
+  mem: new Map(),
+  get(cmGame) {
+    if (!this.mem.has(cmGame.id)) this.mem.set(cmGame.id, this.load(cmGame).catch((e) => { this.mem.delete(cmGame.id); throw e; }));
+    return this.mem.get(cmGame.id);
+  },
+  async load(cmGame) {
+    const { json: j } = await publicFile('https://downloads.s3.cardmarket.com/productCatalog/productList/products_singles_' + cmGame.id + '.json',
+      'listini/products_singles_' + cmGame.id + '.json', 'listini/meta-catalogo.json', cmGame.id, 3 * DAY, 'Catalogo Cardmarket');
+    const rows = Array.isArray(j) ? j : j.products || j.productList || asArray(j);
+    return rows.filter((r) => r && r.idProduct != null).map((r) => ({ id: Number(r.idProduct), name: String(r.name || r.enName || '').trim(), exp: r.idExpansion != null ? Number(r.idExpansion) : null }));
+  },
+};
+
+/* ===================== immagini delle carte ===================== */
+const Images = {
+  mem: new Map(), pending: new Map(),
+  get(rec) {
+    if (!rec || !rec.img) return Promise.resolve(null);
+    if (this.mem.has(rec.id)) return Promise.resolve(this.mem.get(rec.id));
+    if (this.pending.has(rec.id)) return this.pending.get(rec.id);
+    const p = (async () => {
+      let url = rec.img;
+      if (url.startsWith('//')) url = 'https:' + url;
+      else if (url.startsWith('/')) url = 'https://www.cardtrader.com' + url;
+      if (!/^https:\/\//.test(url)) return null;
+      const m = url.split('?')[0].match(/\.(jpe?g|png|webp|gif)$/i);
+      try {
+        const u = await state.backend.imageUrl(url, rec.id + '.' + (m ? m[1].toLowerCase() : 'jpg'));
+        if (u) {
+          this.mem.set(rec.id, u);
+          if (this.mem.size > 400) { const [k, old] = this.mem.entries().next().value; URL.revokeObjectURL(old); this.mem.delete(k); }
+        }
+        return u;
+      } catch { return null; } finally { this.pending.delete(rec.id); }
+    })();
+    this.pending.set(rec.id, p);
+    return p;
+  },
+};
+
+/* ===================== impostazioni e dati salvati ===================== */
+function mergeSettings(base, s) {
+  const out = clone(base);
+  if (s && typeof s === 'object') {
+    for (const k of Object.keys(out)) if (k !== 'mult' && s[k] != null && typeof s[k] === typeof out[k]) out[k] = s[k];
+    if (s.mult && typeof s.mult === 'object') for (const c of CONDS) if (isFinite(Number(s.mult[c.id])) && s.mult[c.id] !== null) out.mult[c.id] = Number(s.mult[c.id]);
+  }
+  out.mult.NM = 100;
+  // impostazioni salvate prima della base "minimo Cardmarket": passano alla nuova base
+  if (s && typeof s === 'object' && !(s.v >= 2)) { out.basis = 'cmmin'; out.priceRule = 'min'; }
+  // ...e prima che i professionisti diventassero una scelta: si riparte da tutti i venditori
+  if (s && typeof s === 'object' && !(s.v >= 3)) out.scope = 'all';
+  if (!SCOPES[out.scope]) out.scope = 'all';
+  out.v = 3;
+  return out;
+}
+
+let cfgTimer = null;
+async function loadConfig() {
+  const c = (await state.backend.readJson('config.json')) || {};
+  state.token = typeof c.token === 'string' ? c.token : '';
+  // percentuali mai cambiate a mano su questo PC: valgono quelle di partenza aggiornate
+  state.settings = c.settings && c.settings.updatedAt ? mergeSettings(DEFAULT_SETTINGS, c.settings) : clone(DEFAULT_SETTINGS);
+  state.ui = { gameId: (c.ui && c.ui.gameId) || null, lang: (c.ui && c.ui.lang) || {}, mode: c.ui && c.ui.mode === 'vendita' ? 'vendita' : 'valutazione' };
+  state.lot = c.lot && Array.isArray(c.lot.items) ? { customer: String(c.lot.customer || ''), note: String(c.lot.note || ''), items: c.lot.items } : { customer: '', note: '', items: [] };
+}
+function writeConfig() {
+  clearTimeout(cfgTimer);
+  return state.backend.writeJson('config.json', { token: state.token, settings: state.settings, ui: state.ui, lot: state.lot })
+    .catch((e) => log('Salvataggio impostazioni non riuscito: ' + e.message, 'warn'));
+}
+function saveConfig() {
+  clearTimeout(cfgTimer);
+  cfgTimer = setTimeout(writeConfig, 350);
+}
+function setSetting(key, value) {
+  if (key.startsWith('mult.')) state.settings.mult[key.slice(5)] = value; else state.settings[key] = value;
+  state.settings.updatedAt = Date.now();
+  saveConfig();
+  Sync.pushSettings();
+}
+
+const newId = () => 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const byDateDesc = (a, b) => String(b.createdAt).localeCompare(String(a.createdAt));
+
+/* ===================== storico: file sul PC + copia condivisa tra i due PC ===================== */
+const History = {
+  async loadLocal() {
+    const out = [];
+    for (const name of await state.backend.list('storico')) {
+      if (!name.endsWith('.json')) continue;
+      const d = await state.backend.readJson('storico/' + name);
+      if (d && d.id && Array.isArray(d.items)) out.push(d);
+    }
+    state.history = out.sort(byDateDesc);
+  },
+  async save(entry) {
+    entry._synced = false;
+    state.history = [entry, ...state.history.filter((x) => x.id !== entry.id)].sort(byDateDesc);
+    await state.backend.writeJson('storico/' + entry.id + '.json', entry);
+    Sync.push(entry);
+  },
+  async remove(id) {
+    state.history = state.history.filter((x) => x.id !== id);
+    await state.backend.remove('storico/' + id + '.json');
+    Sync.remove(id);
+  },
+  // remote = documenti della copia condivisa; definitive = risposta completa, non una copia vecchia
+  mergeRemote(remote, definitive) {
+    const local = new Map(state.history.map((x) => [x.id, x]));
+    const seen = new Set();
+    const next = [];
+    for (const d of remote) {
+      if (!d || !d.id || !Array.isArray(d.items)) continue;
+      seen.add(d.id);
+      const e = Object.assign(clone(d), { _synced: true });
+      const old = local.get(d.id);
+      if (!old || !old._synced || old.updatedAt !== e.updatedAt) state.backend.writeJson('storico/' + e.id + '.json', e).catch(() => {});
+      next.push(e);
+    }
+    for (const l of state.history) {
+      if (seen.has(l.id)) continue;
+      if (!l._synced) { next.push(l); Sync.push(l); }
+      else if (!definitive) next.push(l);
+      else state.backend.remove('storico/' + l.id + '.json');
+    }
+    state.history = next.sort(byDateDesc);
+    if (state.histSel && !state.history.some((x) => x.id === state.histSel)) state.histSel = null;
+    renderHistory();
+  },
+};
+
+const Sync = {
+  col: null, settingsDoc: null, phoneDoc: null, pushing: new Set(), sChain: Promise.resolve(), sTimer: null,
+  async init() {
+    try {
+      const [db, user] = await Promise.all([claudeUse('db'), claudeUse('user')]);
+      if (!db || !user) return;
+      const uid = await user.id();
+      if (!uid) return;
+      this.col = db.collection('data/users/' + uid + '/lists/valutazioni');
+      this.settingsDoc = db.doc('data/users/' + uid + '/impostazioni');
+      this.phoneDoc = db.doc('data/users/' + uid + '/telefono');
+      if (state.catalog && state.catalog.ready && !state.catalog.building) Phone.upload(state.catalog);
+      state.sync = 'connecting'; renderSync();
+      const slow = setTimeout(() => { if (state.sync === 'connecting') { state.sync = 'slow'; renderSync(); } }, 10000);
+      this.col.orderBy('createdAt', 'desc').limit(1000).onSnapshot((snap) => {
+        const definitive = !snap.metadata.fromCache;
+        if (definitive) { clearTimeout(slow); state.sync = 'synced'; }
+        // con l'elenco pieno (1000) i più vecchi non arrivano: in quel caso non tolgo nulla dal PC
+        History.mergeRemote(snap.docs.map((d) => Object.assign({}, d.data(), { id: d.id })), definitive && snap.docs.length < 1000);
+        renderSync();
+      }, (err) => {
+        clearTimeout(slow);
+        this.col = null; state.sync = 'local';
+        log('Storico condiviso non disponibile: ' + ((err && (err.message || err.code)) || ''), 'warn');
+        renderSync();
+      });
+      this.settingsDoc.onSnapshot((snap) => {
+        if (!snap.exists) { if (!snap.metadata.fromCache && state.settings.updatedAt) this.pushSettings(); return; }
+        const d = snap.data() || {};
+        if ((d.updatedAt || 0) > (state.settings.updatedAt || 0)) {
+          state.settings = mergeSettings(DEFAULT_SETTINGS, d);
+          state.settings.updatedAt = d.updatedAt;
+          saveConfig();
+          fillSettingsForm(); renderDetail(); renderLot();
+        } else if (!snap.metadata.fromCache && (state.settings.updatedAt || 0) > (d.updatedAt || 0)) this.pushSettings();
+      }, (err) => { this.settingsDoc = null; log('Impostazioni condivise non disponibili: ' + ((err && (err.message || err.code)) || ''), 'warn'); });
+    } catch (e) { log('Storico condiviso non avviato: ' + ((e && e.message) || e), 'warn'); }
+  },
+  async push(entry) {
+    if (!this.col || this.pushing.has(entry.id)) return;
+    this.pushing.add(entry.id);
+    try {
+      const data = clone(entry); delete data._synced;
+      await this.col.doc(entry.id).set(data);
+      entry._synced = true;
+      await state.backend.writeJson('storico/' + entry.id + '.json', entry);
+    } catch (e) { log('Copia condivisa non salvata: ' + ((e && (e.message || e.code)) || e), 'warn'); }
+    finally { this.pushing.delete(entry.id); }
+  },
+  remove(id) {
+    if (!this.col) return;
+    this.col.doc(id).delete().catch((e) => log('Eliminazione dalla copia condivisa non riuscita: ' + ((e && (e.message || e.code)) || e), 'warn'));
+  },
+  pushSettings() {
+    if (!this.settingsDoc) return;
+    clearTimeout(this.sTimer);
+    this.sTimer = setTimeout(() => {
+      const data = clone(state.settings);
+      this.sChain = this.sChain.then(() => this.settingsDoc && this.settingsDoc.set(data)).catch((e) => log('Impostazioni condivise non salvate: ' + ((e && (e.message || e.code)) || e), 'warn'));
+    }, 900);
+  },
+};
+
+/* ===================== telefono: il PC carica catalogo e prezzi nello spazio privato dell'account ===================== */
+// Il telefono non può scaricare dai siti dei prezzi: legge quello che l'app sul PC ha caricato qui.
+// Catalogo e prezzi viaggiano in blocchi di testo (un documento per blocco), i prezzi allineati riga per riga al catalogo.
+const Phone = {
+  running: false, last: {},
+  async upload(cat) {
+    if (!Sync.phoneDoc || state.backend.kind !== 'desktop' || this.running || !cat || !cat.ready || cat.building || !cat.records.length) return;
+    if (cat.records.length > 160000) { this.last[cat.game.id] = { skipped: true }; log('Telefono: ' + cat.game.display_name + ' ha troppe carte per essere caricato.', 'warn'); renderPhoneInfo(); return; }
+    this.running = true;
+    const gid = cat.game.id;
+    try {
+      const b = state.backend, col = Sync.phoneDoc.collection('g' + gid);
+      const mark = (await b.readJson(cat.dir() + '/telefono.json')) || {};
+      let latest = 0;
+      for (const t of Object.values(cat.done)) if (t > latest) latest = t;
+      const catSig = cat.records.length + ':' + Object.keys(cat.done).length + ':' + latest;
+      const exps = [...cat.exp.values()].filter((e) => e.id > 0 && e.count > 0);
+      const expIdx = new Map(exps.map((e, i) => [e.id, i]));
+      const enc = new TextEncoder();
+      const chunks = [];
+      let cur = [], size = 0;
+      for (const r of cat.records) {
+        const row = [r.id, r.name, r.ver, expIdx.has(r.exp) ? expIdx.get(r.exp) : -1, r.num, Number(r.cm[0]) || 0];
+        const len = enc.encode(JSON.stringify(row)).length + 1;
+        if (size + len > 170000 && cur.length) { chunks.push(cur); cur = []; size = 0; }
+        cur.push(row); size += len;
+      }
+      if (cur.length) chunks.push(cur);
+      let wrote = false, catalogAt = mark.catalogAt || 0, pricesAt = mark.pricesAt || 0, pricesDay = mark.pricesDay || '';
+      if (mark.catSig !== catSig || mark.chunks !== chunks.length) {
+        for (let i = 0; i < chunks.length; i++) {
+          await col.doc('c' + i).set({ j: JSON.stringify(chunks[i]) });
+          await sleep(120);
+        }
+        for (let i = chunks.length; i < (mark.chunks || 0); i++) { await col.doc('c' + i).delete(); await col.doc('p' + i).delete(); }
+        catalogAt = Date.now(); pricesDay = ''; wrote = true;
+      }
+      const cmGame = cmGameFor(cat.game);
+      if (cmGame) {
+        const g = await Guide.get(cmGame);
+        const day = String(g.createdAt || new Date(g.at).toISOString()).slice(0, 10);
+        if (pricesDay !== day) {
+          for (let i = 0; i < chunks.length; i++) {
+            const rows = chunks[i].map((row) => { const gr = row[5] ? g.map.get(row[5]) : null; return gr ? pxOf(gr) : 0; });
+            await col.doc('p' + i).set({ j: JSON.stringify(rows) });
+            await sleep(120);
+          }
+          pricesDay = day; pricesAt = Date.now(); wrote = true;
+        }
+      }
+      if (wrote) {
+        const info = { id: gid, name: cat.game.name, display_name: cat.game.display_name, count: cat.records.length, chunks: chunks.length, catalogAt, pricesAt, pricesDay };
+        await col.doc('meta').set(Object.assign({ v: 1, exps: JSON.stringify(exps.map((e) => [e.id, e.name, e.code, e.totalKey || e.softTotal || ''])), langs: cat.gameLangs.map(String) }, info));
+        const snap = await Sync.phoneDoc.get();
+        const idx = snap.exists ? clone(snap.data()) : {};
+        idx.games = idx.games || {};
+        idx.games['g' + gid] = info; idx.updatedAt = Date.now();
+        await Sync.phoneDoc.set(idx);
+        Object.assign(mark, { catSig, chunks: chunks.length, catalogAt, pricesAt, pricesDay });
+        await b.writeJson(cat.dir() + '/telefono.json', mark);
+        log('Telefono: ' + cat.game.display_name + ' caricato (' + chunks.length + ' blocchi, prezzi del ' + (pricesDay || 'n.d.') + ').');
+      }
+      this.last[gid] = { pricesDay, catalogAt, count: cat.records.length };
+    } catch (e) {
+      this.last[gid] = { error: (e && (e.message || e.code)) || String(e) };
+      log('Telefono: caricamento non riuscito: ' + this.last[gid].error, 'warn');
+    } finally {
+      this.running = false;
+      renderPhoneInfo();
+      // se nel frattempo è stato aperto un altro gioco, tocca a lui
+      const now = state.catalog;
+      if (now && now !== cat && now.ready && !now.building && !this.last[now.game.id]) setTimeout(() => this.upload(now), 50);
+    }
+  },
+};
+
+/* ===================== lotto in corso ===================== */
+function addToLot(row) {
+  const card = state.card, cat = state.catalog;
+  if (!card || !cat) return;
+  const rec = card.rec, exp = cat.exp.get(rec.exp);
+  const vlabel = Object.entries(card.variant).filter(([, v]) => v).map(([k]) => variantLabel(k)).join(', ');
+  const key = [rec.id, card.lang, row.cond, vlabel].join('|');
+  const found = state.lot.items.find((it) => it.key === key);
+  if (found) found.qty = (found.qty | 0) + 1;
+  else state.lot.items.push({
+    key, bp: rec.id, game: cat.game.display_name, name: rec.name, ver: rec.ver, set: exp ? exp.name : '', num: cat.displayNumber(rec),
+    lang: card.lang, variant: vlabel, cond: row.cond, qty: 1, value: row.value == null ? 0 : row.value, resale: row.resale == null ? null : row.resale, cur: (card.ev && card.ev.cur) || 'EUR',
+    kind: row.kind, manual: false,
+  });
+  saveConfig();
+  renderLot();
+  toast(rec.name + ' ' + COND_BY_ID[row.cond].label + ' aggiunta al lotto.');
+}
+
+function lotEntry() {
+  const s = state.settings, items = state.lot.items;
+  return {
+    id: newId(), createdAt: new Date().toISOString(), updatedAt: Date.now(),
+    customer: state.lot.customer.trim() || 'Cliente senza nome', note: state.lot.note.trim(),
+    items: clone(items), totals: lotTotals(items, s), pct: { cash: s.cashPct, credit: s.creditPct, round: s.roundStep },
+    cur: (items[0] && items[0].cur) || 'EUR',
+  };
+}
+
+/* ===================== interfaccia ===================== */
+function toast(msg, kind) {
+  const el = h('div', { class: 'toast' + (kind === 'err' ? ' err' : ''), text: msg });
+  $('#toasts').append(el);
+  setTimeout(() => el.remove(), kind === 'err' ? 7500 : 3200);
+}
+
+function showView(v) {
+  state.view = v;
+  for (const name of ['valuta', 'storico', 'impostazioni']) {
+    $('#view-' + name).hidden = name !== v;
+    $('#tab-' + name).setAttribute('aria-selected', String(name === v));
+  }
+  if (v === 'storico') renderHistory();
+  if (v === 'impostazioni') { renderDataInfo(); renderLog(); }
+}
+
+function renderGames() {
+  const sel = $('#game-select');
+  const pinned = [], others = [];
+  for (const g of state.games) {
+    const k = squash(g.name + ' ' + g.display_name);
+    const i = PINNED_GAMES.findIndex((p) => k.includes(p));
+    (i >= 0 ? pinned : others).push([i, g]);
+  }
+  pinned.sort((a, b) => a[0] - b[0] || a[1].display_name.localeCompare(b[1].display_name));
+  others.sort((a, b) => a[1].display_name.localeCompare(b[1].display_name));
+  const opt = ([, g]) => h('option', { value: g.id, text: g.display_name });
+  fill(sel, h('optgroup', { label: 'Principali' }, pinned.map(opt)));
+  if (others.length) sel.append(h('optgroup', { label: 'Altri giochi' }, others.map(opt)));
+  if (state.ui.gameId != null) sel.value = String(state.ui.gameId);
+}
+
+/* ---------- catalogo e ricerca ---------- */
+let catTick = 0;
+function notifyCatalog(throttled) {
+  if (throttled) { const now = Date.now(); if (now - catTick < 450) return; catTick = now; }
+  renderCatalogStatus();
+  if (state.query.trim() && (!throttled || !state.results.total)) runSearch();
+  if (state.view === 'impostazioni') renderDataInfo();
+}
+function renderCatalogStatus() {
+  const c = state.catalog, pill = $('#cat-pill'), box = $('#cat-progress');
+  if (!c) { pill.textContent = ''; box.hidden = true; return; }
+  pill.textContent = c.ready ? c.records.length.toLocaleString('it-IT') + ' carte' : 'carico…';
+  pill.title = c.cmRecords.length ? 'Più ' + c.cmRecords.length.toLocaleString('it-IT') + ' carte presenti solo nel catalogo Cardmarket (ricerca per nome)' : '';
+  if (c.building) {
+    box.hidden = false;
+    $('#cat-bar').style.width = (c.progress.total ? Math.round((c.progress.done / c.progress.total) * 100) : 0) + '%';
+    $('#cat-msg').textContent = c.remote ? 'Carico il catalogo ' + c.game.display_name + ': blocco ' + c.progress.done + ' di ' + c.progress.total + '.'
+      : 'Scarico il catalogo ' + c.game.display_name + ' da CardTrader: ' + c.progress.done + ' di ' + c.progress.total + ' set. Puoi già cercare tra quelli arrivati.';
+  } else if (c.error) {
+    box.hidden = false;
+    $('#cat-bar').style.width = '0%';
+    $('#cat-msg').textContent = 'Catalogo incompleto: ' + c.error;
+  } else box.hidden = true;
+}
+
+let searchTimer = null;
+function onQueryInput() {
+  state.query = $('#q').value;
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(runSearch, 140);
+}
+function runSearch() {
+  const c = state.catalog, q = state.query.trim();
+  if (!c || q.length < 2) { state.pq = null; state.results = { total: 0, list: [] }; }
+  else { state.pq = parseQuery(q); state.results = searchRecords([c.records, c.cmRecords], c.exp, state.pq, 80); }
+  renderResults();
+}
+
+const thumbObserver = 'IntersectionObserver' in window ? new IntersectionObserver((entries) => {
+  for (const en of entries) {
+    if (!en.isIntersecting) continue;
+    const img = en.target;
+    thumbObserver.unobserve(img);
+    Images.get(img._rec).then((u) => { if (u && img.isConnected) img.src = u; });
+  }
+}, { rootMargin: '200px' }) : null;
+
+function renderResults() {
+  const ul = $('#results'), c = state.catalog, hint = $('#q-hint');
+  const { total, list } = state.results;
+  const q = state.query.trim();
+  if (q.length < 2) hint.textContent = 'Esempi: «Pikachu 042/128», «020/030», «OP01-003». Puoi aggiungere il nome o la sigla del set.';
+  else if (!total) hint.textContent = c && c.building ? 'Nessuna carta trovata finora: il catalogo è ancora in scaricamento.' : state.pq && state.pq.numKey && state.pq.words.length ? 'Nessuna carta trovata. Prova con il solo nome: la ricerca per nome guarda anche nel catalogo Cardmarket.' : 'Nessuna carta trovata. Controlla il numero o prova con meno parole.';
+  else if (total > list.length) hint.textContent = total.toLocaleString('it-IT') + ' carte trovate, mostro le prime ' + list.length + '. Aggiungi il nome o il totale del set (es. 042/128) per restringere.';
+  else hint.textContent = total === 1 ? '1 carta trovata.' : total + ' carte trovate.';
+  fill(ul);
+  for (const rec of list) {
+    const e = c.exp.get(rec.exp);
+    const img = h('img', { class: 'thumb', alt: '' });
+    img._rec = rec;
+    if (Images.mem.has(rec.id)) img.src = Images.mem.get(rec.id); else if (thumbObserver && rec.img) thumbObserver.observe(img);
+    ul.append(h('li', null, h('button', {
+      class: 'res', type: 'button', 'data-id': rec.id, 'aria-current': state.card && state.card.rec.id === rec.id ? 'true' : null, onclick: () => openCard(rec),
+    },
+    img,
+    h('span', null, h('span', { class: 't', text: rec.name + (rec.ver ? ' · ' + rec.ver : '') }), h('br'), h('span', { class: 's', text: [e && e.name, rec.rar, rec.src === 'cm' ? 'solo Cardmarket' : null].filter(Boolean).join(' · ') })),
+    h('span', { class: 'nchip', text: c.displayNumber(rec) || (rec.src === 'cm' ? 'CM' : '—') }))));
+  }
+}
+
+/* ---------- scheda della carta ---------- */
+async function openCard(rec) {
+  const c = state.catalog;
+  const cmOnly = rec.src === 'cm';
+  const noCt = cmOnly || state.backend.kind === 'remote'; // niente offerte CardTrader in tempo reale
+  const langs = (noCt ? (c.gameLangs.length ? c.gameLangs : DEFAULT_LANGS) : c.langsFor(rec)).map((l) => String(l));
+  const pref = state.ui.lang[c.game.id];
+  const lang = langs.includes(pref) ? pref : langs.includes('it') ? 'it' : langs[0];
+  const card = { rec, cmOnly, noCt, langs, lang, variant: {}, vkeys: [], scope: state.settings.scope, listings: noCt ? [] : null, guide: undefined, guideErr: '', guideAt: null, cmManual: null, sellManual: null, err: '', loading: !noCt, img: Images.mem.get(rec.id) || null, offerGen: 0, offersOpen: false, ev: null };
+  state.card = card;
+  if (state.pq && state.pq.totalKey) c.learn(rec.exp, state.pq.totalKey);
+  for (const b of document.querySelectorAll('#results .res')) b.toggleAttribute('aria-current', false);
+  const cur = document.querySelector('#results .res[data-id="' + rec.id + '"]');
+  if (cur) cur.setAttribute('aria-current', 'true');
+  renderDetail();
+  Images.get(rec).then((u) => { if (state.card === card && u) { card.img = u; const el = $('#card-img'); if (el) { el.src = u; el.classList.remove('ph'); } } });
+  loadGuide(card);
+  await loadOffers(card);
+}
+
+async function loadGuide(card) {
+  if (state.backend.kind === 'remote') {
+    // sul telefono i prezzi Cardmarket sono già dentro il catalogo caricato dal PC
+    card.guide = pxToGuide(card.rec.px);
+    card.guideAt = state.catalog.pricesAt;
+    if (!card.guide) card.guideErr = card.rec.cm.length ? 'Nessun prezzo Cardmarket per questa carta nei dati di oggi.' : 'Questa carta non ha un collegamento a Cardmarket.';
+    else if (Object.keys(card.guide).some((k) => /-holo$/.test(k) && card.guide[k] > 0)) card.vkeys = ['cm_holo_foil'];
+    if (state.card === card) renderDetail();
+    return;
+  }
+  const cmGame = cmGameFor(state.catalog.game);
+  if (!cmGame || !card.rec.cm.length) {
+    card.guide = null;
+    card.guideErr = cmGame ? 'CardTrader non collega questa carta a Cardmarket. Cercala con il solo nome: se compare con la dicitura «solo Cardmarket», da lì hai il minimo.' : 'Questo gioco non è nel listino pubblico di Cardmarket.';
+  } else {
+    try {
+      const g = await Guide.get(cmGame);
+      let row = null;
+      for (const id of card.rec.cm) { row = g.map.get(Number(id)); if (row) break; }
+      card.guide = row || null;
+      card.guideAt = g.createdAt || g.at;
+      // carta solo Cardmarket: la versione holo/foil si sceglie se il listino ne riporta il prezzo
+      if (card.cmOnly && row && Object.keys(row).some((k) => /-(holo|foil|reverse)$/.test(k) && row[k] > 0)) card.vkeys = ['cm_holo_foil'];
+      if (!row) card.guideErr = 'Carta non presente nel listino Cardmarket di oggi.';
+    } catch (e) { card.guide = null; card.guideErr = e.message; log('Cardmarket: ' + e.message, 'warn'); }
+  }
+  if (state.card === card) renderDetail();
+}
+
+async function loadOffers(card) {
+  if (card.noCt) { card.listings = []; card.loading = false; renderDetail(); return; }
+  const gen = ++card.offerGen;
+  card.loading = true; card.err = '';
+  renderDetail();
+  try {
+    const foil = Object.entries(card.variant).some(([k, v]) => v && /foil/.test(k));
+    const path = '/marketplace/products?blueprint_id=' + card.rec.id + (card.lang ? '&language=' + encodeURIComponent(card.lang) : '') + (foil ? '&foil=true' : '');
+    const r = await CT.get(path, { market: true });
+    if (state.card !== card || card.offerGen !== gen) return;
+    const raw = Array.isArray(r) ? r : Object.values(r || {}).filter(Array.isArray).flat();
+    card.listings = raw.map(normListing);
+    card.vkeys = [...new Set([...card.vkeys, ...variantKeys(card.listings)])].sort();
+  } catch (e) {
+    if (state.card !== card || card.offerGen !== gen) return;
+    card.err = e.message; card.listings = card.listings || [];
+    log('Offerte: ' + e.message, 'warn');
+    if (e.code === 'token') needSetup(e.message);
+  }
+  card.loading = false;
+  renderDetail();
+}
+
+function emptyDetail() {
+  const tryIt = (q) => h('button', { class: 'chip', type: 'button', text: q, onclick: () => { $('#q').value = q; state.query = q; runSearch(); $('#q').focus(); } });
+  return h('div', { class: 'empty' },
+    h('b', { text: 'Cerca la carta da valutare' }),
+    h('p', { text: 'Scrivi nome e numero, o solo il numero stampato in basso sulla carta. ' + (state.ui.mode === 'vendita' ? 'In Vendita vedi il prezzo reale di mercato per ogni condizione.' : 'In Valutazione il valore parte dal minimo Cardmarket, con le offerte in contanti e in scambio.') }),
+    state.backend && state.backend.kind === 'demo' ? h('div', { class: 'chips', style: { 'justify-content': 'center' } }, tryIt('Pikachu 042/128'), tryIt('020/030'), tryIt('Zoro OP01-025')) : null);
+}
+
+function renderModes() {
+  for (const m of ['valutazione', 'vendita']) $('#mode-' + m).setAttribute('aria-pressed', String(state.ui.mode === m));
+}
+
+function renderDetail() {
+  const box = $('#detail'), card = state.card, cat = state.catalog;
+  if (!card || !cat) { fill(box, emptyDetail()); return; }
+  const rec = card.rec, exp = cat.exp.get(rec.exp), s = state.settings;
+  const cmGame = cmGameFor(cat.game);
+  const ev = card.listings ? evaluate({ listings: card.listings, guide: card.guide, settings: card.noCt ? Object.assign({}, s, { basis: 'cmmin', resale: s.resale === 'ct' ? 'trend' : s.resale }) : s, scope: card.scope, lang: card.lang, variant: card.variant, cmManual: card.cmManual, sellManual: card.sellManual }) : null;
+  card.ev = ev;
+  const kids = [];
+
+  // intestazione
+  const img = h('img', { class: 'cardimg' + (card.img ? '' : ' ph'), id: 'card-img', alt: '' });
+  if (card.img) img.src = card.img;
+  const cmUrl = cardmarketUrl(cmGame, rec.cm[0], rec, { lang: card.lang, scope: card.scope });
+  kids.push(h('div', { class: 'cardhead' }, img, h('div', { class: 'cardmeta' },
+    h('h3', { text: rec.name + (rec.ver ? ' · ' + rec.ver : '') }),
+    h('div', { class: 'set', text: [exp && exp.name, exp && exp.code ? '(' + exp.code + ')' : ''].filter(Boolean).join(' ') }),
+    h('div', { class: 'row' }, card.cmOnly ? h('span', { class: 'pill warn', text: 'solo su Cardmarket' }) : h('span', { class: 'nchip', text: 'N° ' + (cat.displayNumber(rec) || '—') }), rec.rar ? h('span', { class: 'pill', text: rec.rar }) : null,
+      card.cmOnly ? null : h('a', { class: 'btn tiny', href: 'https://www.cardtrader.com/cards/' + encodeURIComponent(rec.id), target: '_blank', rel: 'noopener', text: 'Apri su CardTrader' }),
+      cmUrl ? h('a', { class: 'btn tiny', href: cmUrl, target: '_blank', rel: 'noopener', text: 'Apri su Cardmarket' }) : null))));
+
+  // comandi
+  const chip = (text, pressed, fn) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(pressed), text, onclick: fn });
+  const setLang = (l) => { card.lang = l; state.ui.lang[cat.game.id] = l; saveConfig(); loadOffers(card); };
+  const vend = state.ui.mode === 'vendita';
+  const left = h('div', { class: 'field cl' }, h('span', { class: 'lab', text: 'Lingua della carta' }),
+    h('div', { class: 'chips' }, card.langs.map((l) => chip(langName(l), card.lang === l, () => setLang(l))), chip('Tutte', card.lang === '', () => setLang(''))));
+  const right = h('div', { class: 'cr' });
+  if (card.vkeys.length) {
+    const none = !Object.values(card.variant).some(Boolean);
+    const setVar = (k) => { const wasFoil = Object.keys(card.variant).some((x) => card.variant[x] && /foil/.test(x)); card.variant = k ? { [k]: true } : {}; if (wasFoil || (k && /foil/.test(k))) loadOffers(card); else renderDetail(); };
+    right.append(h('div', { class: 'field' }, h('span', { class: 'lab', text: 'Versione' }),
+      h('div', { class: 'chips' }, chip('Normale', none, () => setVar(null)), card.vkeys.map((k) => chip(variantLabel(k), !!card.variant[k], () => setVar(k))))));
+  }
+  right.append(h('div', { class: 'field' }, h('span', { class: 'lab', text: 'Venditori' }),
+    h('div', null, h('div', { class: 'seg', role: 'group', 'aria-label': 'Venditori' }, Object.entries(SCOPES).map(([k, label]) =>
+      h('button', { type: 'button', 'aria-pressed': String(card.scope === k), text: label, onclick: () => { card.scope = k; renderDetail(); } }))))));
+  // prezzo di partenza: minimo Cardmarket (Valutazione) o prezzo reale di mercato (Vendita); dal listino oppure scritto a mano
+  const special0 = Object.entries(card.variant).some(([k, v]) => v && /reverse|foil|holo/.test(k));
+  const gv = guideValues(card.guide, special0);
+  const hand = vend ? card.sellManual : card.cmManual;
+  const listVal = vend ? (ev ? ev.sellList : gv ? gv.trend || gv.avg7 || gv.avg30 || null : null) : gv && gv.low ? gv.low : null;
+  const setHand = (v) => { if (vend) card.sellManual = v; else card.cmManual = v; renderDetail(); };
+  const resLabel = { trend: 'tendenza di vendita Cardmarket', avg7: 'media vendite 7 giorni Cardmarket', avg30: 'media vendite 30 giorni Cardmarket', ct: 'offerta più bassa su CardTrader' }[s.resale] || 'tendenza di vendita Cardmarket';
+  const linkUrl = vend ? cmUrl : cardmarketUrl(cmGame, rec.cm[0], rec, { lang: card.lang, cond: 'NM', scope: card.scope });
+  const fieldId = vend ? 'cm-sell' : 'cm-min';
+  const startInput = h('input', { type: 'number', id: fieldId, min: 0, step: 0.01, value: hand != null ? hand : listVal != null ? listVal : '', placeholder: card.guide === undefined ? 'carico…' : 'non disponibile',
+    onchange: (e) => { const v = Math.round((Number(e.target.value) || 0) * 100) / 100; setHand(v > 0 && v !== listVal ? v : null); } });
+  const hintText = hand != null ? (vend ? 'Stai usando il prezzo che hai scritto tu.' : 'Stai usando il minimo che hai letto su Cardmarket.')
+    : listVal != null ? (vend ? (s.resale === 'ct' ? 'Offerta più bassa su CardTrader in questa lingua. Puoi correggerla.' : 'Listino di oggi: ' + resLabel + ', tutte le lingue. Puoi correggerlo.') : 'Listino di oggi: il più basso in Europa, senza distinzione di lingua o condizione. Puoi correggerlo.')
+      : card.guide === undefined ? 'Scarico il listino Cardmarket…' : vend ? 'Il listino di oggi non ha un prezzo di vendita per questa carta: scrivilo qui.' : 'Il listino di oggi non ha il minimo di questa carta: leggilo sul sito e scrivilo qui.';
+  const startRow = h('div', { class: 'field minrow' }, h('label', { for: fieldId, text: (vend ? 'Prezzo reale di mercato' : 'Minimo Cardmarket') + (hand != null ? ' (scritto a mano)' : '') }),
+    h('div', { class: 'row' }, startInput,
+      hand != null ? h('button', { class: 'btn tiny', type: 'button', text: 'Torna al listino', onclick: () => setHand(null) }) : null,
+      linkUrl && rec.cm.length ? h('a', { class: 'btn tiny', href: linkUrl, target: '_blank', rel: 'noopener', text: vend ? 'Vedi le offerte su Cardmarket' : card.scope === 'itpro' ? 'Vedi il minimo dei prof. italiani' : card.scope === 'pro' ? 'Vedi il minimo dei professionisti' : 'Vedi il minimo su Cardmarket' }) : null),
+    h('span', { class: 'hint', text: hintText }));
+  kids.push(h('div', { class: 'controls' }, left, right, startRow));
+
+  // valori
+  if (card.err) kids.push(h('div', { class: 'note err', text: 'Offerte CardTrader non scaricate: ' + card.err }));
+  if (!ev || (card.loading && !card.listings.length)) kids.push(h('div', { class: 'note' }, h('span', { class: 'spin' }), ' Scarico le offerte da CardTrader…'));
+  const condCell = (cd) => h('td', null, h('div', { class: 'cond' }, h('b', null, h('i', { text: cd.id }), cd.label), h('span', { title: 'Nome della stessa condizione su CardTrader', text: 'CT: ' + cd.ct })));
+  if (ev && !vend) {
+    // VALUTAZIONE: dal minimo Cardmarket, con le offerte in contanti e in scambio
+    if (ev.fallback && card.noCt && card.guide !== undefined) kids.push(h('div', { class: 'note warn', text: ev.anchor ? 'Il listino di oggi non ha il minimo di questa carta: i valori partono dal prezzo di vendita Cardmarket. Se leggi il minimo sul sito, scrivilo nel campo qui sopra.' : 'Il listino di oggi non ha prezzi per questa carta: leggi il minimo sul sito e scrivilo nel campo qui sopra.' }));
+    else if (ev.fallback && card.guide !== undefined && !card.loading) kids.push(h('div', { class: 'note warn', text: ev.anchor ? 'Manca il minimo Cardmarket per questa carta: i valori vengono dalle offerte CardTrader' + (ev.anchor.source === 'prezzo di vendita Cardmarket' ? ' e, dove mancano, dal prezzo di vendita Cardmarket' : '') + '. Se leggi il minimo sul sito, scrivilo nel campo qui sopra.' : 'Nessun prezzo disponibile per questa carta: scrivi il minimo Cardmarket nel campo qui sopra, oppure il valore a mano nel lotto.' }));
+    const head = h('thead', null, h('tr', null,
+      h('th', { text: 'Condizione' }), h('th', { class: 'r', text: 'Valore di valutazione' }),
+      h('th', { class: 'r', text: 'Contanti ' + s.cashPct + '%' }), h('th', { class: 'r', text: 'Scambio ' + s.creditPct + '%' }), h('th', null, h('span', { class: 'muted', text: card.loading ? '…' : '' }))));
+    const body = h('tbody', null, ev.rows.map((r) => {
+      const cd = COND_BY_ID[r.cond];
+      let src;
+      if (r.kind === 'cm') src = [h('span', { class: 'tag cm', text: 'minimo' }), ' ', h('span', { class: 'src', text: 'Cardmarket' + (r.manual ? ' · a mano' : '') })];
+      else if (r.kind === 'cmest') src = h('span', { class: 'src', text: r.pct + '% del minimo' });
+      else if (r.kind === 'real' || r.kind === 'wide') {
+        src = [h('span', { class: 'tag ' + r.kind, text: r.kind === 'real' ? 'reale' : 'allargato' }), ' ',
+          h('span', { class: 'src', title: 'Offerta più bassa: ' + money(r.min, ev.cur), text: 'CardTrader' + (r.scopeUsed === 'all' ? '' : ' · ' + SCOPE_TEXT[r.scopeUsed]) })];
+      } else if (r.kind === 'est') src = [h('span', { class: 'tag est', text: 'stima' }), ' ', h('span', { class: 'src', title: 'Calcolata da: ' + r.from, text: r.pct + '% del Near Mint' })];
+      else src = h('span', { class: 'src', text: 'nessun dato' });
+      return h('tr', { class: 'val', style: { '--cc': cd.color } }, condCell(cd),
+        h('td', { class: 'r' }, h('span', { class: 'big', text: money(r.value, ev.cur) }), h('div', { class: 'srcline' }, src)),
+        h('td', { class: 'r num nw', text: money(r.cash, ev.cur) }),
+        h('td', { class: 'r num nw', text: money(r.credit, ev.cur) }),
+        h('td', { class: 'r nw' }, h('button', { class: 'btn tiny primary', type: 'button', 'aria-label': 'Aggiungi al lotto in condizione ' + cd.label, onclick: () => addToLot(r) }, '+', h('span', { class: 'lbl', text: ' Lotto' }))));
+    }));
+    kids.push(h('div', { class: 'tablewrap' }, h('table', { class: 'vt' }, head, body)));
+    if (ev.anchor && ev.rows.some((r) => r.kind === 'est')) kids.push(h('p', { class: 'small muted', text: 'Le stime partono dal Near Mint di ' + money(ev.anchor.value, ev.cur) + ' (' + ev.anchor.source + ') con le percentuali delle Impostazioni.' }));
+    else if (ev.basisUsed === 'lowest') kids.push(h('p', { class: 'small muted', text: 'Per ogni condizione vale il più basso tra la percentuale del minimo Cardmarket e il prezzo CardTrader.' }));
+  }
+  if (ev && vend) {
+    // VENDITA: prezzo reale di mercato, con a fianco l'offerta più bassa su CardTrader nella lingua scelta
+    const withCt = !card.noCt;
+    if (!ev.rows.some((r) => r.resale != null) && card.guide !== undefined && !card.loading) kids.push(h('div', { class: 'note warn', text: 'Nessun prezzo di vendita disponibile per questa carta: scrivilo nel campo qui sopra.' }));
+    const head = h('thead', null, h('tr', null,
+      h('th', { text: 'Condizione' }), h('th', { class: 'r', text: 'Prezzo di vendita' }),
+      withCt ? h('th', { class: 'r', text: 'CardTrader' + (card.scope === 'all' ? '' : ' ' + SCOPE_TEXT[card.scope]) + (card.loading ? ' …' : '') }) : null));
+    const body = h('tbody', null, ev.rows.map((r, i) => {
+      const cd = COND_BY_ID[r.cond];
+      let src;
+      if (r.resaleKind === 'none') src = h('span', { class: 'src', text: 'nessun dato' });
+      else if (r.resaleKind === 'ct') src = [h('span', { class: 'tag real', text: 'reale' }), ' ', h('span', { class: 'src', text: 'CardTrader' })];
+      else if (i === 0) src = [h('span', { class: 'tag cm', text: 'mercato' }), ' ', h('span', { class: 'src', text: r.resaleKind === 'manual' ? 'a mano' : r.resaleKind === 'ctest' ? 'CardTrader' : 'Cardmarket' })];
+      else src = h('span', { class: 'src', text: Math.round(Number(s.mult[r.cond]) || 0) + '% del prezzo di mercato' });
+      return h('tr', { class: 'val', style: { '--cc': cd.color } }, condCell(cd),
+        h('td', { class: 'r' }, h('span', { class: 'big', text: money(r.resale, ev.cur) }), h('div', { class: 'srcline' }, src)),
+        !withCt ? null : h('td', { class: 'r nw' }, r.ct ? [h('span', { class: 'num resale', text: money(r.ct.value, ev.cur) }),
+          h('div', { class: 'src', title: r.ct.kind === 'wide' ? 'Nessuna offerta nel gruppo scelto: ricerca allargata' : 'Offerta più bassa in questa lingua e condizione', text: r.ct.n + (r.ct.n === 1 ? ' offerta' : ' offerte') + (r.ct.kind === 'wide' ? ' · ' + SCOPE_SHORT[r.ct.scopeUsed] : '') })] : h('span', { class: 'src', text: '—' })));
+    }));
+    kids.push(h('div', { class: 'tablewrap' }, h('table', { class: 'vt' }, head, body)));
+    kids.push(h('p', { class: 'small muted', text: 'Prezzo reale di mercato: ' + (ev.sellManual ? 'scritto a mano' : resLabel) + '. Le altre condizioni seguono le percentuali delle Impostazioni.' + (withCt ? ' La colonna CardTrader è l\'offerta più bassa in questa lingua.' : card.cmOnly ? ' Carta trovata nel catalogo Cardmarket: manca il confronto CardTrader.' : ' Il confronto con le offerte CardTrader c\'è solo nell\'app sul PC.') }));
+  }
+
+  // listino Cardmarket
+  const cmBlock = [h('div', { class: 'hd' }, h('h2', { text: 'Cardmarket, listino del giorno' }),
+    h('span', { class: 'small muted', text: 'tutta Europa, tutte le lingue' + (ev && ev.special ? ' · versione holo/foil' : '') }))];
+  const cm = ev ? ev.cm : guideValues(card.guide, false);
+  if (card.guide === undefined) cmBlock.push(h('div', { class: 'note' }, h('span', { class: 'spin' }), ' Scarico il listino Cardmarket (una volta al giorno)…'));
+  else if (cm) {
+    const st = (label, v, key) => h('div', { class: 'stat' + (key ? ' key' : '') }, h('span', { text: label }), h('b', { class: 'num', text: money(v) }));
+    cmBlock.push(h('div', { class: 'stats' }, st('Minimo', cm.low, !vend), st('Vendita: tendenza', cm.trend, vend && s.resale !== 'avg7' && s.resale !== 'avg30' && s.resale !== 'ct'), st('Vendita: 7 giorni', cm.avg7, vend && s.resale === 'avg7'), st('Vendita: 30 giorni', cm.avg30, vend && s.resale === 'avg30')));
+  } else cmBlock.push(h('div', { class: 'note', text: card.guideErr || 'Nessun dato Cardmarket per questa carta.' }));
+  kids.push(h('div', { class: 'block' }, cmBlock));
+
+  // offerte considerate
+  if (ev && ev.offers.length) {
+    const det = h('details', card.offersOpen ? { open: true } : null,
+      h('summary', { text: 'Offerte CardTrader lette (' + ev.offers.length + ' tra le 25 più economiche)' }),
+      h('div', { class: 'tablewrap' }, h('table', null,
+        h('thead', null, h('tr', null, h('th', { class: 'r', text: 'Prezzo' }), h('th', { text: 'Condizione' }), h('th', { text: 'Lingua' }), h('th', { text: 'Venditore' }), h('th', { text: 'Paese' }), h('th', { text: 'Tipo' }))),
+        h('tbody', null, ev.offers.map((l) => h('tr', { style: inScope(l, card.scope) ? null : { opacity: '0.55' } },
+          h('td', { class: 'r num', text: money(l.price, l.cur) }), h('td', { text: COND_BY_ID[l.cond].label }), h('td', { text: langName(l.lang) }),
+          h('td', { text: l.seller }), h('td', { text: l.country || '—' }), h('td', { text: (l.pro ? 'Professionale' : 'Privato') + (l.zero ? ' · Zero' : '') })))))));
+    det.addEventListener('toggle', () => { card.offersOpen = det.open; });
+    kids.push(det);
+  }
+  fill(box, ...kids);
+}
+
+/* ---------- lotto ---------- */
+function lotChanged() { saveConfig(); renderLot(); }
+function renderLot() {
+  const ul = $('#lot-items'), items = state.lot.items, s = state.settings;
+  const t = lotTotals(items, s), cur = (items[0] && items[0].cur) || 'EUR';
+  $('#lot-count').textContent = t.n + (t.n === 1 ? ' carta' : ' carte');
+  fill(ul);
+  if (!items.length) ul.append(h('li', { class: 'hint', text: 'Nessuna carta nel lotto. Apri una carta e premi «+ Lotto» sulla riga della sua condizione.' }));
+  items.forEach((it, i) => {
+    const cd = COND_BY_ID[it.cond] || CONDS[0];
+    const v = Number(it.value) || 0;
+    ul.append(h('li', { class: 'li', style: { '--cc': cd.color } },
+      h('div', null, h('div', { class: 't', text: it.name + (it.ver ? ' · ' + it.ver : '') }),
+        h('div', { class: 's', text: [it.set, it.num, langName(it.lang || '') || null, it.variant, cd.label].filter(Boolean).join(' · ') })),
+      h('div', { class: 'ctl' },
+        h('div', { class: 'field' }, h('label', { for: 'lot-qty-' + i, text: 'Q.tà' }),
+          h('input', { type: 'number', id: 'lot-qty-' + i, min: 1, step: 1, value: it.qty, onchange: (e) => { it.qty = Math.max(1, parseInt(e.target.value, 10) || 1); lotChanged(); } })),
+        h('div', { class: 'field' }, h('label', { for: 'lot-val-' + i, text: 'Valore cad.' + (it.manual ? ' (a mano)' : it.kind === 'est' ? ' (stima)' : '') }),
+          h('input', { type: 'number', id: 'lot-val-' + i, min: 0, step: 0.01, value: v, onchange: (e) => { it.value = Math.max(0, Math.round((Number(e.target.value) || 0) * 100) / 100); it.manual = true; lotChanged(); } })),
+        h('button', { class: 'btn tiny ghost danger', type: 'button', text: 'Togli', onclick: () => { state.lot.items.splice(i, 1); lotChanged(); } })),
+      h('div', { class: 's num', text: 'Contanti ' + money(roundStep(v * s.cashPct / 100, s.roundStep), cur) + ' · Scambio ' + money(roundStep(v * s.creditPct / 100, s.roundStep), cur) + ' cad.' })));
+  });
+  const line = (label, v, main) => h('div', main ? { class: 'main' } : null, h('span', { text: label }), h('span', { class: 'num', text: money(v, cur) }));
+  fill($('#lot-totals'), line('Valore di valutazione', t.market), line('Offerta in contanti (' + s.cashPct + '%)', t.cash, true), line('Offerta in scambio (' + s.creditPct + '%)', t.credit, true));
+}
+function syncLotInputs() { $('#lot-customer').value = state.lot.customer; $('#lot-note').value = state.lot.note; }
+
+async function saveLot() {
+  if (!state.lot.items.length) { toast('Il lotto è vuoto: aggiungi almeno una carta.', 'err'); return; }
+  const entry = lotEntry();
+  try {
+    await History.save(entry);
+    state.lot = { customer: '', note: '', items: [] };
+    syncLotInputs(); lotChanged(); renderHistory();
+    toast('Valutazione salvata nello storico.');
+  } catch (e) { toast('Salvataggio non riuscito: ' + e.message, 'err'); }
+}
+
+/* ---------- foglio per il cliente ---------- */
+function buildSheet(entry, opts) {
+  const s = state.settings, cur = entry.cur || 'EUR';
+  const cols = [['#', (it, i) => i + 1], ['Carta', (it) => it.name + (it.ver ? ' · ' + it.ver : '')], ['Set e numero', (it) => [it.set, it.num].filter(Boolean).join(' · ')],
+    ['Lingua', (it) => [langName(it.lang || ''), it.variant].filter(Boolean).join(' · ')], ['Condizione', (it) => (COND_BY_ID[it.cond] || {}).label || it.cond], ['Q.tà', (it) => it.qty]];
+  const pct = entry.pct || { cash: s.cashPct, credit: s.creditPct, round: s.roundStep };
+  const numCols = [];
+  if (opts.market) numCols.push(['Valore', (it) => money((Number(it.value) || 0) * it.qty, cur)]);
+  if (opts.cash) numCols.push(['Contanti', (it) => money((roundStep((Number(it.value) || 0) * pct.cash / 100, pct.round) || 0) * it.qty, cur)]);
+  if (opts.credit) numCols.push(['Scambio', (it) => money((roundStep((Number(it.value) || 0) * pct.credit / 100, pct.round) || 0) * it.qty, cur)]);
+  const t = entry.totals;
+  const tot = [];
+  if (opts.market) tot.push(h('div', null, h('span', { text: 'Valore di valutazione' }), h('span', { text: money(t.market, cur) })));
+  if (opts.cash) tot.push(h('div', { class: 'main' }, h('span', { text: 'Offerta in contanti' }), h('span', { text: money(t.cash, cur) })));
+  if (opts.credit) tot.push(h('div', { class: 'main' }, h('span', { text: 'Offerta in scambio' }), h('span', { text: money(t.credit, cur) })));
+  fill($('#print-sheet'), 
+    h('div', { class: 'ph' }, h('div', null, h('h1', { text: s.header || 'Valutazione carte' }), h('div', { text: 'Valutazione carte' })),
+      h('div', { style: { 'text-align': 'right' } }, h('div', { text: 'Data: ' + dateTimeFmt.format(new Date(entry.createdAt)) }), h('div', { text: 'Cliente: ' + entry.customer }), h('div', { text: t.n + (t.n === 1 ? ' carta' : ' carte') }))),
+    h('table', null,
+      h('thead', null, h('tr', null, cols.map(([n]) => h('th', { text: n })), numCols.map(([n]) => h('th', { class: 'r', text: n })))),
+      h('tbody', null, entry.items.map((it, i) => h('tr', null, cols.map(([, f]) => h('td', { text: String(f(it, i)) })), numCols.map(([, f]) => h('td', { class: 'r', text: f(it, i) })))))),
+    h('div', { class: 'pt' }, tot),
+    entry.note ? h('p', { class: 'pf', text: 'Note: ' + entry.note }) : null,
+    h('p', { class: 'pf', text: s.footer }),
+    h('div', { class: 'sign' }, h('div', { text: 'Firma del negozio' }), h('div', { text: 'Firma del cliente' })));
+}
+async function printEntry(entry) {
+  const opts = { market: $('#pr-market').checked, cash: $('#pr-cash').checked, credit: $('#pr-credit').checked };
+  if (!opts.market && !opts.cash && !opts.credit) opts.market = true;
+  buildSheet(entry, opts);
+  try { await state.backend.print(); }
+  catch (e) { toast(/^EBUSY|^ENOTSUP/.test(e.message) ? 'La finestra non era pronta per la stampa: riprova tra un momento.' : e.message, 'err'); }
+}
+
+function lotSummary(entry) {
+  const s = state.settings, cur = entry.cur || 'EUR', t = entry.totals;
+  const opts = { market: $('#pr-market').checked, cash: $('#pr-cash').checked, credit: $('#pr-credit').checked };
+  if (!opts.market && !opts.cash && !opts.credit) opts.market = true;
+  const lines = [(s.header || 'Valutazione carte') + ' · valutazione del ' + dateFmt.format(new Date(entry.createdAt)), 'Cliente: ' + entry.customer, ''];
+  for (const it of entry.items) {
+    lines.push(it.qty + '× ' + it.name + (it.ver ? ' · ' + it.ver : '') + ' (' + [it.set, it.num, langName(it.lang || '') || null, it.variant, (COND_BY_ID[it.cond] || {}).label].filter(Boolean).join(', ') + ')'
+      + (opts.market ? ' · ' + money((Number(it.value) || 0) * it.qty, cur) : ''));
+  }
+  lines.push('');
+  if (opts.market) lines.push('Valore di valutazione: ' + money(t.market, cur));
+  if (opts.cash) lines.push('Offerta in contanti: ' + money(t.cash, cur));
+  if (opts.credit) lines.push('Offerta in scambio: ' + money(t.credit, cur));
+  if (entry.note) lines.push('', 'Note: ' + entry.note);
+  return lines.join('\n');
+}
+function copyLot() {
+  if (!state.lot.items.length) { toast('Il lotto è vuoto: aggiungi almeno una carta.', 'err'); return; }
+  navigator.clipboard.writeText(lotSummary(lotEntry())).then(() => toast('Riepilogo copiato: incollalo in un messaggio.'), () => toast('Copia non riuscita su questo dispositivo.', 'err'));
+}
+
+/* ---------- scanner: una foto della carta, letta da Claude, diventa una ricerca ---------- */
+let scanAsk = null;
+async function setupScanner() {
+  const btn = $('#scan-btn');
+  btn.hidden = true;
+  if (!state.backend || state.backend.kind === 'demo') return;
+  const sample = await claudeUse('sample');
+  if (!sample) return;
+  const lim = await Promise.resolve(sample.limits()).catch(() => null);
+  if (!lim || !lim.images) return;
+  scanAsk = sample;
+  btn.hidden = false;
+}
+const SCAN_PROMPT = 'The photo shows one trading card (Pokémon, One Piece, Dragon Ball, Magic, Yu-Gi-Oh!, Lorcana or similar). Read only what is printed on it. '
+  + 'Reply with only a JSON object with these string fields: "name" (the card name exactly as printed), "name_en" (the English name of the same card if you are sure of it, else ""), '
+  + '"number" (the collector number exactly as printed, for example "042/128", "OP01-003", "SWSH123" or "TG12/TG30"), '
+  + '"language" (language of the card text, one of: it, en, fr, de, es, pt, jp, kr, zh; "" if unsure). Use "" for anything you cannot read clearly. Never guess the number. '
+  + 'Example: {"name":"Pikachu","name_en":"Pikachu","number":"042/128","language":"it"}';
+async function scanCard(file) {
+  const msg = $('#scan-msg'), btn = $('#scan-btn');
+  if (!scanAsk || !state.catalog) return;
+  const say = (text, cls) => { msg.hidden = !text; msg.className = 'note' + (cls ? ' ' + cls : ''); fill(msg, cls ? null : h('span', { class: 'spin' }), text ? (cls ? '' : ' ') + text : ''); };
+  btn.disabled = true;
+  say('Leggo la carta dalla foto…');
+  try {
+    const r = (await scanAsk.json(SCAN_PROMPT, { images: [file], modelTier: 'quick' })) || {};
+    const str = (v) => (typeof v === 'string' ? v.trim().slice(0, 80) : '');
+    const name = str(r.name), nameEn = str(r.name_en), number = str(r.number), lang = str(r.language).toLowerCase();
+    if (!name && !nameEn && !number) { say('Non ho letto né nome né numero: riprova con una foto più nitida e senza riflessi.', 'warn'); return; }
+    const c = state.catalog;
+    // dalla ricerca più precisa alla più larga: nome + numero, solo numero, solo nome
+    const tries = [];
+    for (const n of [nameEn, name]) if (n && number) tries.push(n + ' ' + number);
+    if (number) tries.push(number);
+    for (const n of [nameEn, name]) if (n) tries.push(n);
+    let used = '', res = { total: 0, list: [] };
+    for (const q of [...new Set(tries)]) {
+      const hit = searchRecords([c.records, c.cmRecords], c.exp, parseQuery(q), 80);
+      if (hit.total) { used = q; res = hit; break; }
+    }
+    const read = [nameEn || name, number].filter(Boolean).join(' · ');
+    if (!res.total) { $('#q').value = state.query = [nameEn || name, number].filter(Boolean).join(' '); runSearch(); say('Ho letto «' + read + '» ma non la trovo in catalogo. Controlla il gioco scelto o correggi la ricerca.', 'warn'); return; }
+    $('#q').value = state.query = used;
+    runSearch();
+    // la lingua letta dalla foto diventa quella proposta all'apertura della carta
+    const wanted = lang === 'ja' ? 'jp' : lang === 'ko' ? 'kr' : lang;
+    if (wanted) {
+      const match = c.langsFor(state.results.list[0]).map(String).find((l) => l.toLowerCase() === wanted || l.toLowerCase().startsWith(wanted + '-'));
+      if (match) state.ui.lang[c.game.id] = match;
+    }
+    if (state.results.total === 1) { say(''); openCard(state.results.list[0]); }
+    else say('Ho letto «' + read + '»: ' + state.results.total + ' carte possibili, scegli quella giusta.', 'warn');
+  } catch (e) {
+    const code = (e && e.code) || '';
+    if (code === 'not_granted' || code === 'sampling_disabled' || code === 'images_unavailable' || code === 'not_declared' || code === 'capability_disabled') { btn.hidden = true; say('Lo scanner non è disponibile su questo dispositivo.', 'warn'); }
+    else if (code === 'rate_limited') say(e.reason === 'usage_limit' ? 'Avete raggiunto il limite di utilizzo di Claude: lo scanner torna disponibile più tardi.' : 'Troppe scansioni di seguito: aspetta un momento e riprova.', 'warn');
+    else if (code === 'image_rejected') say('Foto non utilizzabile: riprova con un\'altra.', 'warn');
+    else if (code === 'cancelled') say('');
+    else say('Non sono riuscito a leggere la carta: riprova con una foto più nitida.', 'warn');
+    log('Scanner: ' + (code || (e && e.message) || e), 'warn');
+  } finally { btn.disabled = false; }
+}
+
+/* ---------- storico ---------- */
+function renderSync() {
+  const pill = $('#sync-pill');
+  const demo = state.backend && state.backend.kind === 'demo';
+  const here = state.backend && state.backend.standalone ? 'questo dispositivo' : 'questo PC';
+  const map = { synced: ['ok', 'Storico condiviso tra i vostri dispositivi'], connecting: ['', 'Collego lo storico condiviso…'], slow: ['warn', 'Storico condiviso non raggiungibile: salvo su ' + here], local: ['', 'Salvato su ' + here] };
+  const [cls, text] = demo ? ['warn', 'Esempio: resta solo in questa pagina'] : map[state.sync] || map.local;
+  pill.className = 'pill ' + cls;
+  fill(pill, h('span', { class: 'dot' }), text);
+}
+function renderHistory() {
+  renderSync();
+  $('#tab-storico').textContent = 'Storico' + (state.history.length ? ' (' + state.history.length + ')' : '');
+  const q = norm(state.histQuery);
+  const rows = state.history.filter((e) => !q || norm(e.customer + ' ' + e.items.map((i) => i.name).join(' ')).includes(q));
+  $('#hist-empty').hidden = state.history.length > 0;
+  const table = $('#hist-table');
+  fill(table, 
+    h('thead', null, h('tr', null, h('th', { text: 'Data' }), h('th', { text: 'Cliente' }), h('th', { class: 'r', text: 'Carte' }), h('th', { class: 'r', text: 'Valore' }), h('th', { class: 'r', text: 'Contanti' }), h('th', { class: 'r', text: 'Scambio' }))),
+    h('tbody', null, rows.map((e) => h('tr', { class: 'hrow', tabindex: 0, 'aria-current': state.histSel === e.id ? 'true' : null,
+      onclick: () => { state.histSel = e.id; renderHistory(); }, onkeydown: (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); state.histSel = e.id; renderHistory(); } } },
+    h('td', { class: 'num', text: dateFmt.format(new Date(e.createdAt)) }), h('td', { text: e.customer }), h('td', { class: 'r num', text: e.totals.n }),
+    h('td', { class: 'r num', text: money(e.totals.market, e.cur) }), h('td', { class: 'r num', text: money(e.totals.cash, e.cur) }), h('td', { class: 'r num', text: money(e.totals.credit, e.cur) })))));
+  renderHistoryDetail();
+}
+function renderHistoryDetail() {
+  const box = $('#hist-detail');
+  const e = state.history.find((x) => x.id === state.histSel);
+  if (!e) { fill(box, h('div', { class: 'empty' }, h('b', { text: 'Scegli una valutazione' }), h('p', { text: 'Qui trovi le carte, i totali e la ristampa del foglio per il cliente.' }))); return; }
+  const confirmBox = h('div', { class: 'confirm', hidden: true }, h('span', { text: 'Eliminare questa valutazione da tutti i PC?' }),
+    h('button', { class: 'btn tiny danger', type: 'button', text: 'Sì, elimina', onclick: async () => { await History.remove(e.id); state.histSel = null; renderHistory(); toast('Valutazione eliminata.'); } }),
+    h('button', { class: 'btn tiny', type: 'button', text: 'Annulla', onclick: () => { confirmBox.hidden = true; } }));
+  fill(box, 
+    h('div', { class: 'block' }, h('h3', { text: e.customer }), h('div', { class: 'muted', text: dateTimeFmt.format(new Date(e.createdAt)) + ' · ' + e.totals.n + (e.totals.n === 1 ? ' carta' : ' carte') + ' · contanti ' + (e.pct ? e.pct.cash : '') + '% · scambio ' + (e.pct ? e.pct.credit : '') + '%' })),
+    h('div', { class: 'tablewrap' }, h('table', null,
+      h('thead', null, h('tr', null, h('th', { text: 'Carta' }), h('th', { text: 'Condizione' }), h('th', { class: 'r', text: 'Q.tà' }), h('th', { class: 'r', text: 'Valore cad.' }))),
+      h('tbody', null, e.items.map((it) => h('tr', { class: 'val', style: { '--cc': (COND_BY_ID[it.cond] || {}).color || 'var(--line)' } },
+        h('td', null, h('div', { class: 't', text: it.name + (it.ver ? ' · ' + it.ver : '') }), h('div', { class: 'small muted', text: [it.set, it.num, langName(it.lang || '') || null, it.variant].filter(Boolean).join(' · ') })),
+        h('td', { text: (COND_BY_ID[it.cond] || {}).label || it.cond }), h('td', { class: 'r num', text: it.qty }), h('td', { class: 'r num', text: money(it.value, e.cur) })))))),
+    h('div', { class: 'totals' },
+      h('div', null, h('span', { text: 'Valore di valutazione' }), h('span', { class: 'num', text: money(e.totals.market, e.cur) })),
+      h('div', { class: 'main' }, h('span', { text: 'Offerta in contanti' }), h('span', { class: 'num', text: money(e.totals.cash, e.cur) })),
+      h('div', { class: 'main' }, h('span', { text: 'Offerta in scambio' }), h('span', { class: 'num', text: money(e.totals.credit, e.cur) }))),
+    e.note ? h('div', { class: 'note', text: 'Note: ' + e.note }) : null,
+    h('div', { class: 'row' },
+      h('button', { class: 'btn primary', type: 'button', text: 'Stampa / PDF', onclick: () => printEntry(e) }),
+      h('button', { class: 'btn', type: 'button', text: 'Riapri nel lotto', onclick: () => { state.lot = { customer: e.customer, note: e.note || '', items: clone(e.items) }; syncLotInputs(); lotChanged(); showView('valuta'); toast('Carte riportate nel lotto in corso.'); } }),
+      h('button', { class: 'btn ghost danger', type: 'button', text: 'Elimina', onclick: () => { confirmBox.hidden = false; } })),
+    confirmBox);
+}
+
+/* ---------- impostazioni ---------- */
+function fillSettingsForm() {
+  const s = state.settings;
+  $('#brand-sub').textContent = s.header;
+  $('#s-cash').value = s.cashPct; $('#s-credit').value = s.creditPct; $('#s-round').value = String(s.roundStep);
+  $('#s-basis').value = s.basis; $('#s-resale').value = s.resale; $('#s-scope').value = s.scope; $('#s-rule').value = s.priceRule; $('#s-anchor').value = s.anchor === 'trend' ? 'auto' : s.anchor;
+  $('#s-header').value = s.header; $('#s-footer').value = s.footer;
+  fill($('#s-mult'), CONDS.map((c) => h('div', { class: 'field' }, h('label', { for: 's-mult-' + c.id, text: c.label + ' %' }),
+    h('input', { type: 'number', id: 's-mult-' + c.id, min: 0, max: 100, step: 1, value: s.mult[c.id], disabled: c.id === 'NM', onchange: (e) => { setSetting('mult.' + c.id, Math.min(100, Math.max(0, Number(e.target.value) || 0))); afterSettings(); } }))));
+  $('#ct-token').placeholder = state.token ? 'Token salvato su questo PC (incolla per sostituirlo)' : 'Incolla qui il token';
+  renderTokenStatus();
+}
+function afterSettings() { $('#brand-sub').textContent = state.settings.header; renderDetail(); renderLot(); }
+function renderTokenStatus() {
+  const pill = $('#ct-pill');
+  const demo = state.backend && state.backend.kind === 'demo';
+  const remote = state.backend && state.backend.kind === 'remote';
+  const [cls, text] = demo ? ['warn', 'Esempio'] : remote ? ['', state.backend.standalone ? 'Non serve qui' : 'Solo dal PC'] : state.tokenOk === true ? ['ok', 'Collegato'] : state.tokenOk === false ? ['bad', 'Non collegato'] : state.token ? ['', 'Da verificare'] : ['bad', 'Manca il token'];
+  pill.className = 'pill ' + cls;
+  fill(pill, h('span', { class: 'dot' }), text);
+}
+function renderPhoneInfo() {
+  const el = $('#phone-info'), b = state.backend, c = state.catalog;
+  if (!el || !b) return;
+  if (b.kind === 'remote') { el.textContent = c && c.pricesDay ? 'Prezzi Cardmarket del ' + c.pricesDay.split('-').reverse().join('/') + (b.standalone ? ', aggiornati da soli ogni giorno.' : ', caricati dal PC. Per aggiornarli apri l\'app sul PC.') : ''; return; }
+  if (b.kind !== 'desktop') { el.textContent = ''; return; }
+  const st = c ? Phone.last[c.game.id] : null;
+  el.textContent = 'Telefono: ' + (!Sync.phoneDoc ? 'spazio condiviso non ancora collegato.' : Phone.running ? 'carico catalogo e prezzi…'
+    : !st ? 'in attesa del catalogo.' : st.error ? 'caricamento non riuscito (' + st.error + ').' : st.skipped ? 'questo gioco ha troppe carte per il telefono.'
+      : 'catalogo ' + c.game.display_name + ' caricato, prezzi del ' + (st.pricesDay ? st.pricesDay.split('-').reverse().join('/') : 'n.d.') + '.');
+}
+function renderBanner() {
+  const b = state.backend, c = state.catalog, banner = $('#demo-banner'), text = $('#banner-text');
+  $('#lot-print').hidden = !!b && b.kind === 'remote' && !b.standalone;
+  if (!b || b.kind === 'desktop') { banner.hidden = true; return; }
+  banner.hidden = false;
+  if (b.kind === 'remote') {
+    const day = c && c.pricesDay ? c.pricesDay.split('-').reverse().join('/') : '';
+    if (b.standalone) {
+      // app web autonoma: la fascia serve solo finché non è sulla schermata Home
+      const installed = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+      banner.hidden = installed;
+      fill(text, h('b', { text: day ? 'Prezzi Cardmarket del ' + day + '.' : 'Dati aggiornati ogni giorno.' }), ' Per averla come app: dal menu del browser scegli «Aggiungi alla schermata Home».');
+      $('#install-btn').hidden = true;
+    } else fill(text, h('b', { text: day ? 'Prezzi Cardmarket del ' + day + '.' : 'Dati caricati dal PC.' }), " Si aggiornano quando aprite l'app sul PC. Le offerte CardTrader in tempo reale ci sono solo lì.");
+    $('#install-hint').hidden = true;
+  } else fill(text, h('b', { text: 'Esempio con prezzi finti.' }), " I prezzi veri arrivano nell'app installata sul PC; dopo il primo avvio lì, questa pagina li mostra anche sul telefono.");
+}
+function renderDataInfo() {
+  renderPhoneInfo();
+  const c = state.catalog, b = state.backend;
+  $('#data-info').textContent = 'Cartella dati: ' + (b ? b.rootLabel : '') + '. ' + (c ? 'Catalogo ' + c.game.display_name + ': ' + c.records.length.toLocaleString('it-IT') + ' carte da CardTrader' + (c.cmRecords.length ? ', più ' + c.cmRecords.length.toLocaleString('it-IT') + ' presenti solo nel catalogo Cardmarket' : '') + '.' : '');
+}
+function renderLog() {
+  if (state.view !== 'impostazioni') return;
+  const box = $('#log-box');
+  if (!box) return;
+  box.textContent = 'Valutatore Carte ' + VERSION + ' · ' + (state.backend ? state.backend.kind : '') + '\n' +
+    state.logs.slice(-80).map((l) => new Date(l.t).toLocaleTimeString('it-IT') + ' ' + (l.level === 'info' ? '' : '[' + l.level + '] ') + l.msg).join('\n');
+}
+function needSetup(msg) {
+  $('#setup-banner').hidden = false;
+  state.tokenOk = state.token ? false : null;
+  renderTokenStatus();
+  if (msg) $('#ct-msg').textContent = msg;
+}
+
+async function saveToken() {
+  const input = $('#ct-token'), msg = $('#ct-msg');
+  const typed = input.value.trim().replace(/^Bearer\s+/i, '');
+  if (state.backend.kind === 'demo') { msg.textContent = "Nell'esempio il token non serve: installa l'app sul PC per collegare CardTrader."; return; }
+  if (state.backend.kind === 'remote') { msg.textContent = state.backend.standalone ? 'Qui il token non serve: i prezzi arrivano da soli ogni giorno.' : "Qui il token non serve: CardTrader si collega solo dall'app sul PC, che poi carica i dati anche per il telefono."; return; }
+  if (typed) state.token = typed;
+  if (!state.token) { msg.textContent = 'Incolla prima il token.'; return; }
+  msg.textContent = 'Verifico il collegamento…';
+  try {
+    await CT.get('/info');
+    state.tokenOk = true; input.value = '';
+    await writeConfig(); fillSettingsForm();
+    msg.textContent = 'Collegato a CardTrader. Il catalogo si scarica ora: la prima volta servono alcuni minuti.';
+    $('#setup-banner').hidden = true;
+    showView('valuta');
+    await connect();
+  } catch (e) {
+    state.tokenOk = false; renderTokenStatus();
+    msg.textContent = e.message;
+  }
+}
+
+function wireEvents() {
+  for (const t of document.querySelectorAll('.tab')) t.addEventListener('click', () => showView(t.dataset.view));
+  $('#game-select').addEventListener('change', (e) => selectGame(Number(e.target.value)));
+  for (const m of ['valutazione', 'vendita']) $('#mode-' + m).addEventListener('click', () => { state.ui.mode = m; saveConfig(); renderModes(); renderDetail(); });
+  $('#q').addEventListener('input', onQueryInput);
+  $('#q').addEventListener('keydown', (e) => { if (e.key === 'Enter' && state.results.list[0]) { clearTimeout(searchTimer); openCard(state.results.list[0]); } });
+  $('#lot-customer').addEventListener('input', (e) => { state.lot.customer = e.target.value; saveConfig(); });
+  $('#lot-note').addEventListener('input', (e) => { state.lot.note = e.target.value; saveConfig(); });
+  $('#lot-save').addEventListener('click', saveLot);
+  $('#lot-print').addEventListener('click', () => { if (!state.lot.items.length) toast('Il lotto è vuoto: aggiungi almeno una carta.', 'err'); else printEntry(lotEntry()); });
+  $('#lot-clear').addEventListener('click', () => { state.lot.items = []; lotChanged(); });
+  $('#lot-copy').addEventListener('click', copyLot);
+  $('#scan-btn').addEventListener('click', () => { $('#scan-file').value = ''; $('#scan-file').click(); });
+  $('#scan-file').addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; if (f) scanCard(f); });
+  $('#hist-q').addEventListener('input', (e) => { state.histQuery = e.target.value; renderHistory(); });
+  $('#setup-go').addEventListener('click', () => { showView('impostazioni'); $('#ct-token').focus(); });
+  $('#ct-save').addEventListener('click', saveToken);
+  const num = (id, key, min, max) => $(id).addEventListener('change', (e) => { setSetting(key, Math.min(max, Math.max(min, Number(e.target.value) || 0))); e.target.value = state.settings[key]; afterSettings(); });
+  num('#s-cash', 'cashPct', 0, 100); num('#s-credit', 'creditPct', 0, 100);
+  $('#s-round').addEventListener('change', (e) => { setSetting('roundStep', Number(e.target.value) || 0.01); afterSettings(); });
+  for (const [id, key] of [['#s-basis', 'basis'], ['#s-resale', 'resale'], ['#s-scope', 'scope'], ['#s-rule', 'priceRule'], ['#s-anchor', 'anchor']]) $(id).addEventListener('change', (e) => { setSetting(key, e.target.value); afterSettings(); });
+  for (const [id, key] of [['#s-header', 'header'], ['#s-footer', 'footer']]) $(id).addEventListener('change', (e) => { setSetting(key, e.target.value.trim()); afterSettings(); });
+  $('#s-mult-reset').addEventListener('click', () => { for (const c of CONDS) setSetting('mult.' + c.id, DEFAULT_SETTINGS.mult[c.id]); fillSettingsForm(); afterSettings(); });
+  $('#cat-refresh').addEventListener('click', async () => {
+    const c = state.catalog;
+    if (!c) return;
+    if (c.building) { toast('Il catalogo è già in scaricamento.'); return; }
+    showView('valuta');
+    await selectGame(c.game.id, true);
+  });
+  $('#open-folder').addEventListener('click', () => state.backend.openFolder().catch((e) => toast(e.message, 'err')));
+  $('#log-copy').addEventListener('click', () => navigator.clipboard.writeText($('#log-box').textContent).then(() => toast('Diagnostica copiata.'), () => toast('Copia non riuscita: seleziona il testo a mano.', 'err')));
+}
+
+/* ===================== avvio ===================== */
+function claudeUse(name) {
+  try {
+    if (window.claude && typeof window.claude.use === 'function') return Promise.resolve(window.claude.use(name)).catch(() => null);
+  } catch { /* nessuna piattaforma */ }
+  return Promise.resolve(null);
+}
+
+function drawIcon() {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 256;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#12325c';
+  g.beginPath(); g.roundRect(0, 0, 256, 256, 52); g.fill();
+  g.save(); g.translate(128, 128); g.rotate(-0.14);
+  g.fillStyle = '#fbfcfa'; g.beginPath(); g.roundRect(-62, -86, 124, 172, 14); g.fill();
+  g.fillStyle = '#f2b705'; g.beginPath(); g.roundRect(-50, -74, 100, 70, 8); g.fill();
+  const bars = ['#1e8a4c', '#5c9a2a', '#b79408', '#d9761a', '#cc4b2b', '#9c2f3b'];
+  bars.forEach((c, i) => { g.fillStyle = c; g.fillRect(-50 + i * 17, 10, 13, 22 + (5 - i) * 8); });
+  g.restore();
+  return cv.toDataURL('image/png');
+}
+
+function showGate(...kids) {
+  $('#app').hidden = true; $('#gate').hidden = false;
+  fill($('#gatebox'), h('h1', { text: 'Valutatore Carte' }), ...kids);
+}
+
+async function startDesktop(desktop) {
+  showGate(h('p', { class: 'muted', text: 'Avvio in corso…' }));
+  try { desktop.app.dock.setIcon(drawIcon()).catch(() => {}); } catch { /* icona facoltativa */ }
+  // dimensione comoda solo al primo avvio; poi resta quella scelta da chi usa l'app
+  try {
+    let placed = false;
+    try { placed = localStorage.getItem('valutatore-finestra') === '1'; } catch { /* memoria locale assente */ }
+    if (!placed) desktop.window.place({ anchor: 'center', width: 1360, height: 900 }).then(() => { try { localStorage.setItem('valutatore-finestra', '1'); } catch { /* facoltativo */ } }, () => {});
+  } catch { /* dimensioni facoltative */ }
+
+  const launch = async () => {
+    showGate(h('p', { class: 'muted' }, h('span', { class: 'spin' }), ' Preparo la cartella dati…'));
+    try { await startApp(new DesktopBackend(desktop)); }
+    catch (e) {
+      showGate(h('p', { class: 'note err', text: 'Avvio non riuscito: ' + ((e && e.message) || e) }), h('button', { class: 'btn primary', type: 'button', text: 'Riprova', onclick: launch }));
+    }
+  };
+  const readState = async () => {
+    for (let i = 0; i < 8; i++) {
+      let st = 'unavailable';
+      try { st = await desktop.permissions.state('full-access'); } catch { /* non ancora pronta */ }
+      if (st !== 'unavailable') return st;
+      await sleep(700);
+    }
+    return 'unavailable';
+  };
+  const ask = (st) => {
+    const msg = h('p', { class: 'small', text: st === 'denied' ? "Il permesso è stato negato: riattivalo dai permessi dell'app." : st === 'unavailable' ? "Il permesso non è disponibile in questa finestra. Controlla che l'app Claude sia aperta con il vostro account e riprova." : '' });
+    showGate(
+      h('p', { text: 'Per funzionare su questo PC l\'app chiede il permesso di accesso completo. Lo usa solo per:' }),
+      h('ol', null,
+        h('li', { text: 'scaricare catalogo e prezzi da CardTrader e il listino pubblico di Cardmarket;' }),
+        h('li', { text: 'salvare catalogo, storico e impostazioni nella cartella «ValutatoreCarte» del tuo utente.' })),
+      h('p', { class: 'small muted', text: 'Claude chiede di nuovo il permesso a ogni aggiornamento dell\'app.' }),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn primary', type: 'button', text: st === 'denied' ? "Apri i permessi dell'app" : 'Consenti e avvia', onclick: async () => {
+          try {
+            if (st === 'denied') await desktop.permissions.manage(); else await desktop.permissions.request(['full-access']);
+          } catch (e) { msg.textContent = 'Richiesta non riuscita: ' + ((e && e.message) || e); }
+          const now = await readState();
+          if (now === 'granted') launch(); else ask(now);
+        } })),
+      msg);
+  };
+  const st = await readState();
+  if (st === 'granted') launch(); else ask(st);
+}
+
+async function setupInstall(desktop) {
+  const btn = $('#install-btn'), hint = $('#install-hint');
+  let st = 'unavailable';
+  try { if (desktop && desktop.install) st = await desktop.install.state(); } catch { /* non installabile da qui */ }
+  const canOpen = st === 'installed' && desktop.install.open;
+  if (st === 'available' || canOpen) {
+    btn.hidden = false; hint.hidden = true;
+    btn.textContent = canOpen ? "Apri l'app sul PC" : 'Installa come app';
+    btn.onclick = async () => {
+      try {
+        const r = await (canOpen ? desktop.install.open() : desktop.install.request());
+        if (r === 'installed') toast("Installazione avviata: l'app si apre in una sua finestra.");
+        else if (r === 'failed' || r === 'unavailable') toast("Installazione non riuscita da qui: usa «Installa come app» dal menu della pagina nell'app Claude.", 'err');
+      } catch (e) { toast((e && e.message) || String(e), 'err'); }
+    };
+  } else { btn.hidden = true; hint.hidden = !!state.backend && state.backend.kind === 'remote'; }
+}
+
+async function startApp(backend) {
+  if (state.catalog) state.catalog.alive = false;
+  Object.assign(state, { backend, catalog: null, card: null, games: [], results: { total: 0, list: [] }, query: '', tokenOk: null, sync: 'local' });
+  await backend.init();
+  await loadConfig();
+  await History.loadLocal();
+  $('#gate').hidden = true; $('#app').hidden = false;
+  renderBanner();
+  $('#setup-banner').hidden = true;
+  $('#q').value = '';
+  fillSettingsForm(); syncLotInputs(); renderModes(); renderLot(); renderHistory(); renderDetail(); renderCatalogStatus(); renderResults();
+  showView('valuta');
+  log('Avvio ' + backend.kind + ' · cartella ' + backend.rootLabel);
+  if (backend.kind !== 'demo') Sync.init();
+  setupScanner();
+  if (backend.kind === 'desktop' && !state.token) { needSetup('Incolla il token per iniziare.'); showView('impostazioni'); return; }
+  await connect();
+}
+
+async function connect() {
+  try {
+    state.games = state.backend.kind === 'remote'
+      ? Object.values(state.backend.index.games || {}).map((g) => ({ id: g.id, name: String(g.name || ''), display_name: String(g.display_name || g.name || ''), pricesDay: g.pricesDay || '' }))
+      : await loadGames();
+  }
+  catch (e) {
+    log('Giochi: ' + e.message, 'err');
+    if (e.code === 'token') { needSetup(e.message); showView('impostazioni'); } else toast(e.message, 'err');
+    return;
+  }
+  if (state.backend.kind === 'desktop') state.tokenOk = true;
+  renderTokenStatus();
+  renderGames();
+  const pick = state.games.find((g) => g.id === state.ui.gameId) || state.games.find((g) => squash(g.name + g.display_name).includes('pokemon')) || state.games[0];
+  if (pick) await selectGame(pick.id);
+}
+
+async function selectGame(id, force) {
+  const game = state.games.find((g) => g.id === id);
+  if (!game) return;
+  if (state.catalog) state.catalog.alive = false;
+  state.ui.gameId = id; saveConfig();
+  $('#game-select').value = String(id);
+  const cat = new Catalog(game);
+  state.catalog = cat; state.card = null; state.results = { total: 0, list: [] };
+  renderCatalogStatus(); renderResults(); renderDetail();
+  try { await cat.load(!!force); }
+  catch (e) {
+    if (cat !== state.catalog) return;
+    cat.error = e.message; cat.building = false;
+    log('Catalogo: ' + e.message, 'err');
+    if (e.code === 'token') needSetup(e.message); else toast(e.message, 'err');
+    renderCatalogStatus();
+  }
+  if (cat !== state.catalog) return;
+  renderBanner();
+  if (state.backend.kind === 'desktop' && !cat.error) Phone.upload(cat);
+  if (state.query.trim()) runSearch();
+  else if (state.backend.kind === 'demo' && !state.card) {
+    // nell'esempio la pagina si apre già con una carta valutata
+    $('#q').value = state.query = 'Pikachu 042/128';
+    runSearch();
+    if (state.results.list[0]) openCard(state.results.list[0]);
+  }
+}
+
+// App web autonoma: prima i dati pubblicati, poi (solo la prima volta su un dispositivo) il codice.
+async function startStandalone() {
+  const b = new StaticBackend();
+  const run = async () => {
+    showGate(h('p', { class: 'muted' }, h('span', { class: 'spin' }), ' Carico i dati…'));
+    try { await startApp(b); }
+    catch (e) { showGate(h('p', { class: 'note err', text: 'Avvio non riuscito: ' + ((e && e.message) || e) }), h('button', { class: 'btn primary', type: 'button', text: 'Riprova', onclick: run })); }
+  };
+  showGate(h('p', { class: 'muted' }, h('span', { class: 'spin' }), ' Avvio in corso…'));
+  try { await b.prepare(); }
+  catch (e) { showGate(h('p', { class: 'note err', text: (e && e.message) || String(e) }), h('button', { class: 'btn primary', type: 'button', text: 'Riprova', onclick: startStandalone })); return; }
+  if (!b.locked) { run(); return; }
+  const input = h('input', { type: 'password', id: 'app-code', autocomplete: 'current-password' });
+  const msg = h('p', { class: 'small' });
+  const enter = async () => {
+    msg.textContent = 'Controllo il codice…';
+    const res = await b.unlock(input.value);
+    if (res === 'ok') run();
+    else msg.textContent = res === 'offline' ? 'Rete assente: per il primo accesso serve internet.' : 'Codice non corretto.';
+  };
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') enter(); });
+  showGate(h('p', { text: 'Inserisci il codice dell\'app. Su questo dispositivo lo chiede solo la prima volta.' }),
+    h('div', { class: 'field' }, h('label', { for: 'app-code', text: 'Codice' }), input),
+    h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', text: 'Entra', onclick: enter })), msg);
+  input.focus();
+}
+
+async function boot() {
+  wireEvents();
+  if (STANDALONE) {
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+    await startStandalone();
+    return;
+  }
+  const pending = claudeUse('desktop');
+  const desktop = await withTimeout(pending, 4500, undefined);
+  if (desktop && desktop.fs) { await startDesktop(desktop); return; }
+  // senza accesso al PC (telefono, browser, pannello accanto alla chat): si usano i dati che il PC ha caricato
+  fill($('#gatebox'), h('h1', { text: 'Valutatore Carte' }), h('p', { class: 'muted' }, h('span', { class: 'spin' }), ' Cerco i dati caricati dal PC…'));
+  const link = await withTimeout(detectRemote().catch(() => null), 9000, null);
+  await startApp(link ? new RemoteBackend(link) : new DemoBackend());
+  setupInstall(desktop || null);
+  if (desktop === undefined) pending.then((d) => { if (d && d.fs) startDesktop(d); else setupInstall(d); });
+}
+
+// agganci per le prove automatiche
+window.__vc = { state, Phone, pxOf, pxToGuide, mergeSettings, DEFAULT_SETTINGS, parseQuery, numKey, searchRecords, prepRecord, scoreRecord, evaluate, normListing, lotTotals, demoRoute, cardmarketUrl, roundStep, usableListings };
+boot().catch((e) => { showGate(h('p', { class: 'note err', text: 'Avvio non riuscito: ' + ((e && e.message) || e) })); });
+
+</script>
+</body>
+</html>
