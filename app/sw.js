@@ -17,6 +17,6 @@ self.addEventListener('fetch', (event) => {
     fetch(event.request).then((res) => {
       if (res.ok) { const copy = res.clone(); caches.open(SHELL).then((c) => c.put(event.request, copy)); }
       return res;
-    }).catch(() => caches.match(event.request).then((hit) => hit || caches.match('index.html')))
+    }).catch(() => caches.match(event.request).then((hit) => hit || (event.request.mode === 'navigate' ? caches.match('index.html') : Response.error())))
   );
 });

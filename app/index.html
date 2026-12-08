@@ -125,6 +125,11 @@ main { flex: 1; min-height: 0; padding: 14px 16px 18px; }
 .progress { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
 .progress > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.3s; }
 .results { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+/* su una colonna sola, scelta una carta restano lei e i suoi prezzi */
+#results-more { align-self: flex-start; }
+.panel { scroll-margin-top: 8px; }
+@media (max-width: 1099px) { .results.picked > li:not(.cur) { display: none; } }
+@media (min-width: 1100px) { #results-more { display: none !important; } }
 .res { display: grid; grid-template-columns: 44px minmax(0,1fr) auto; gap: 10px; align-items: center; width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); cursor: pointer; text-align: left; }
 .res:hover { border-color: var(--ink-2); }
 .res[aria-current="true"] { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
@@ -343,6 +348,7 @@ main { padding-bottom: max(18px, env(safe-area-inset-bottom)); }
               <p class="hint" id="cat-msg"></p>
             </div>
             <ul class="results" id="results"></ul>
+            <button class="btn ghost" type="button" id="results-more" hidden></button>
           </div>
         </section>
 
@@ -479,7 +485,7 @@ main { padding-bottom: max(18px, env(safe-area-inset-bottom)); }
 
 <script type="module">
 /* ===================== strumenti di base ===================== */
-const VERSION = '1.8.0';
+const VERSION = '1.9.0';
 // true solo nella versione pubblicata fuori da Claude (app web installabile): lo imposta lo script di costruzione
 const STANDALONE = true;
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -680,6 +686,82 @@ function searchRecords(lists, expMap, pq, limit = 80) {
   }
   hits.sort((a, b) => b[0] - a[0] || b[1].exp - a[1].exp || a[1].name.localeCompare(b[1].name) || a[1].id - b[1].id);
   return { total: hits.length, list: hits.slice(0, limit).map((x) => x[1]) };
+}
+
+/* ===================== lettura da foto (testo riconosciuto sul dispositivo) ===================== */
+// Lettere che il riconoscimento scambia per cifre dentro un numero di collezione
+const OCR_DIGIT = { O: '0', Q: '0', D: '0', I: '1', L: '1', '|': '1', '!': '1', S: '5', B: '8', Z: '2', G: '6' };
+const fixDigits = (t) => String(t).replace(/[OQDIL|!SBZG]/g, (ch) => OCR_DIGIT[ch]);
+
+// Dal testo letto sulla foto ai numeri di collezione possibili, dal più probabile al meno probabile.
+function ocrNumbers(text) {
+  const t = String(text || '').toUpperCase().replace(/[∕⁄／\\]/g, '/').replace(/[—–‐‑−_~]/g, '-');
+  const out = [];
+  const add = (v) => { if (v && !out.includes(v)) out.push(v); };
+  let m;
+  // 042/128, 12/204, TG12/TG30, GG05/GG70
+  const frac = /(^|[^A-Z0-9])([A-Z]{0,3})([0-9OQDILSBZG|!]{1,3})\s{0,2}\/\s{0,2}([A-Z]{0,3})([0-9OQDILSBZG|!]{1,3})(?![0-9])/g;
+  const onlyLookalikes = (p) => /^[OQDILSBZG]*$/.test(p);
+  while ((m = frac.exec(t))) {
+    if (!/\d/.test(m[3]) && !/\d/.test(m[5])) continue;
+    const left = fixDigits(m[3]), right = fixDigits(m[5]);
+    if (m[2] || m[4]) {
+      add(m[2] + left + '/' + m[4] + right);
+      // "O42/I28": le lettere davanti sono cifre lette male
+      if (onlyLookalikes(m[2]) && onlyLookalikes(m[4]) && (m[2] + m[3]).length <= 3 && (m[4] + m[5]).length <= 3) add(fixDigits(m[2]) + left + '/' + fixDigits(m[4]) + right);
+    }
+    add(left + '/' + right);
+  }
+  // OP01-003, ST10-004, FB01-015, BT1-001
+  const code = /(^|[^A-Z0-9])([A-Z]{1,4})\s?([0-9]{1,2})\s?-\s?([0-9OQDILSBZG]{3})(?![0-9])/g;
+  while ((m = code.exec(t))) {
+    add(m[2] + m[3] + '-' + fixDigits(m[4]));
+    // "OPO1-003": lo zero del set letto come lettera O
+    if (m[2].length >= 3 && m[2].endsWith('O') && m[3].length === 1) add(m[2].slice(0, -1) + '0' + m[3] + '-' + fixDigits(m[4]));
+  }
+  // LOB-EN001, ESY-IT001, SDK-001
+  const ygo = /(^|[^A-Z0-9])([A-Z0-9]{3,5})\s?-\s?([A-Z]{1,3})?([0-9O]{3})(?![0-9])/g;
+  while ((m = ygo.exec(t))) add(m[2] + '-' + (m[3] || '') + fixDigits(m[4]));
+  // promo: SWSH123, SM210, XY67, SVP 045
+  const promo = /(^|[^A-Z0-9])(SWSH|SVP|SM|XY|BW|HGSS|DP)\s?-?\s?([0-9]{1,3})(?![0-9])/g;
+  while ((m = promo.exec(t))) add(m[2] + m[3]);
+  // la barra letta come I, l, 1 o |: 042I128 → 042/128
+  const glued = /(^|[^A-Z0-9])([0-9]{3})\s?[IL|!\]\[1]\s?([0-9]{3})(?![0-9])/g;
+  while ((m = glued.exec(t))) add(m[2] + '/' + m[3]);
+  return out.slice(0, 8);
+}
+
+// Nomi di carte del catalogo presenti nel testo letto: prima quelli più in alto nella foto, poi i più lunghi.
+function ocrNames(text, names, max = 4) {
+  const found = [];
+  const lines = String(text || '').split(/\n+/).map(norm).filter(Boolean);
+  lines.forEach((line, li) => {
+    const w = line.split(' ');
+    const taken = new Array(w.length).fill(false);
+    for (let n = Math.min(6, w.length); n >= 1; n--) {
+      for (let i = 0; i + n <= w.length; i++) {
+        if (taken.slice(i, i + n).some(Boolean)) continue;
+        const cand = w.slice(i, i + n).join(' ');
+        if (cand.length < 3 || /^\d+$/.test(cand) || !names.has(cand)) continue;
+        for (let k = i; k < i + n; k++) taken[k] = true;
+        if (!found.some((f) => f.name === cand)) found.push({ name: cand, line: li });
+      }
+    }
+  });
+  // un nome di una sola parola corta in mezzo al testo conta meno di un nome lungo
+  found.sort((a, b) => (a.name.length < 4) - (b.name.length < 4) || a.line - b.line || b.name.length - a.name.length);
+  return found.slice(0, max).map((f) => f.name);
+}
+
+// Dal testo letto alla ricerca in catalogo: nome + numero, poi solo numero, poi solo nome.
+function matchScan(text, lists, expMap, names) {
+  const numbers = ocrNumbers(text), found = ocrNames(text, names);
+  const run = (q) => searchRecords(lists, expMap, parseQuery(q), 80);
+  const base = { numbers, names: found };
+  for (const num of numbers) for (const name of found) { const res = run(name + ' ' + num); if (res.total) return { ...base, kind: 'both', used: name + ' ' + num, num, name, res }; }
+  for (const num of numbers) { const res = run(num); if (res.total) return { ...base, kind: 'number', used: num, num, name: '', res }; }
+  for (const name of found) { const res = run(name); if (res.total) return { ...base, kind: 'name', used: name, num: '', name, res }; }
+  return { ...base, kind: 'none', used: '', num: '', name: '', res: { total: 0, list: [] } };
 }
 
 /* ===================== valutazione ===================== */
@@ -2177,6 +2259,7 @@ function onQueryInput() {
 }
 function runSearch() {
   const c = state.catalog, q = state.query.trim();
+  state.picked = false;
   if (!c || q.length < 2) { state.pq = null; state.results = { total: 0, list: [] }; }
   else { state.pq = parseQuery(q); state.results = searchRecords([c.records, c.cmRecords], c.exp, state.pq, 80); }
   renderResults();
@@ -2212,6 +2295,19 @@ function renderResults() {
     h('span', null, h('span', { class: 't', text: rec.name + (rec.ver ? ' · ' + rec.ver : '') }), h('br'), h('span', { class: 's', text: [e && e.name, rec.rar, rec.src === 'cm' ? 'solo Cardmarket' : null].filter(Boolean).join(' · ') })),
     h('span', { class: 'nchip', text: c.displayNumber(rec) || (rec.src === 'cm' ? 'CM' : '—') }))));
   }
+  syncPicked();
+}
+// Su telefono, scelta una carta, le altre trovate spariscono: i prezzi restano subito sotto, senza scorrere.
+const narrow = () => window.matchMedia('(max-width: 1099px)').matches;
+function syncPicked() {
+  const ul = $('#results'), more = $('#results-more');
+  const cur = state.card ? ul.querySelector('.res[data-id="' + state.card.rec.id + '"]') : null;
+  const on = !!(state.picked && cur);
+  ul.classList.toggle('picked', on);
+  for (const li of ul.children) li.classList.toggle('cur', !!cur && li.contains(cur));
+  const others = state.results.list.length - 1;
+  more.hidden = !(on && others > 0);
+  if (!more.hidden) more.textContent = others === 1 ? 'Mostra l\'altra carta trovata' : 'Mostra le altre ' + others + ' carte trovate';
 }
 
 /* ---------- scheda della carta ---------- */
@@ -2228,7 +2324,10 @@ async function openCard(rec) {
   for (const b of document.querySelectorAll('#results .res')) b.toggleAttribute('aria-current', false);
   const cur = document.querySelector('#results .res[data-id="' + rec.id + '"]');
   if (cur) cur.setAttribute('aria-current', 'true');
+  state.picked = true;
+  syncPicked();
   renderDetail();
+  if (narrow()) $('#detail').closest('.panel').scrollIntoView({ block: 'start', behavior: 'smooth' });
   Images.get(rec).then((u) => { if (state.card === card && u) { card.img = u; const el = $('#card-img'); if (el) { el.src = u; el.classList.remove('ph'); } } });
   loadGuide(card);
   await loadOffers(card);
@@ -2529,11 +2628,18 @@ function copyLot() {
 }
 
 /* ---------- scanner: una foto della carta, letta da Claude, diventa una ricerca ---------- */
-let scanAsk = null;
+let scanAsk = null, scanLocalOn = false;
 async function setupScanner() {
   const btn = $('#scan-btn');
   btn.hidden = true;
   if (!state.backend || state.backend.kind === 'demo') return;
+  if (STANDALONE) {
+    // nell'app web la foto viene letta sul telefono, senza passare da Claude
+    scanLocalOn = typeof Worker === 'function' && typeof WebAssembly === 'object';
+    btn.hidden = !scanLocalOn;
+    if (scanLocalOn) setTimeout(warmScanner, 8000);
+    return;
+  }
   const sample = await claudeUse('sample');
   if (!sample) return;
   const lim = await Promise.resolve(sample.limits()).catch(() => null);
@@ -2548,6 +2654,7 @@ const SCAN_PROMPT = 'The photo shows one trading card (Pokémon, One Piece, Drag
   + 'Example: {"name":"Pikachu","name_en":"Pikachu","number":"042/128","language":"it"}';
 async function scanCard(file) {
   const msg = $('#scan-msg'), btn = $('#scan-btn');
+  if (scanLocalOn) return scanLocal(file);
   if (!scanAsk || !state.catalog) return;
   const say = (text, cls) => { msg.hidden = !text; msg.className = 'note' + (cls ? ' ' + cls : ''); fill(msg, cls ? null : h('span', { class: 'spin' }), text ? (cls ? '' : ' ') + text : ''); };
   btn.disabled = true;
@@ -2589,6 +2696,142 @@ async function scanCard(file) {
     else say('Non sono riuscito a leggere la carta: riprova con una foto più nitida.', 'warn');
     log('Scanner: ' + (code || (e && e.message) || e), 'warn');
   } finally { btn.disabled = false; }
+}
+
+/* ---------- scanner dell'app web: il testo della foto è letto sul telefono (Tesseract), poi cercato in catalogo ---------- */
+const OCR_DIR = 'ocr/';
+let ocrLib = null, ocrWorker = null, ocrIdle = null, ocrReady = false;
+const hasSimd = () => { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch { return false; } };
+const ocrCore = () => (hasSimd() ? 'tesseract-core-simd-lstm' : 'tesseract-core-lstm');
+const ocrUrl = (f) => new URL(OCR_DIR + f, location.href).href;
+// scarica in anticipo i file dello scanner, così al banco funziona anche senza rete
+async function warmScanner() {
+  try {
+    if (!navigator.serviceWorker || !navigator.serviceWorker.controller) return;
+    if (navigator.connection && navigator.connection.saveData) return;
+    for (const f of ['tesseract.min.js', 'worker.min.js', ocrCore() + '.js', ocrCore() + '.wasm', 'eng.traineddata.gz']) {
+      const hit = await caches.match(ocrUrl(f));
+      if (!hit) await fetch(ocrUrl(f)).then((r) => r.arrayBuffer());
+    }
+  } catch { /* si scaricheranno al primo uso */ }
+}
+function loadOcrLib() {
+  if (!ocrLib) {
+    ocrLib = new Promise((resolve, reject) => {
+      if (window.Tesseract) { resolve(window.Tesseract); return; }
+      const el = document.createElement('script');
+      el.src = OCR_DIR + 'tesseract.min.js';
+      el.onload = () => (window.Tesseract ? resolve(window.Tesseract) : reject(new AppError('scanner non caricato', 'ocr_load')));
+      el.onerror = () => reject(new AppError('file dello scanner non raggiungibili', 'ocr_load'));
+      document.head.append(el);
+    });
+    ocrLib.catch(() => { ocrLib = null; });
+  }
+  return ocrLib;
+}
+function getOcr() {
+  clearTimeout(ocrIdle);
+  if (!ocrWorker) {
+    const starting = (async () => {
+      const T = await loadOcrLib();
+      const w = await T.createWorker('eng', 1, { workerPath: ocrUrl('worker.min.js'), corePath: ocrUrl(ocrCore() + '.js'), langPath: ocrUrl('').replace(/\/$/, ''), workerBlobURL: false, errorHandler: (e) => log('Scanner: ' + ((e && e.message) || e), 'warn') });
+      await w.setParameters({ tessedit_pageseg_mode: '11', user_defined_dpi: '300' });   // testo sparso: una carta non è una pagina
+      return w;
+    })();
+    ocrWorker = starting;
+    starting.catch(() => { if (ocrWorker === starting) ocrWorker = null; });
+  }
+  return ocrWorker;
+}
+// lo scanner occupa memoria: si spegne da solo dopo un po' che non serve
+function releaseOcrLater() {
+  clearTimeout(ocrIdle);
+  ocrIdle = setTimeout(() => { const w = ocrWorker; ocrWorker = null; if (w) w.then((x) => x.terminate()).catch(() => {}); }, 90000);
+}
+function loadPhoto(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { resolve(img); setTimeout(() => URL.revokeObjectURL(url), 60000); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new AppError('foto non leggibile', 'ocr_photo')); };
+    img.src = url;
+  });
+}
+// una fascia della foto (da top a bottom, in frazione dell'altezza) ridisegnata alla scala voluta
+function photoPart(img, top, bottom, scale) {
+  const sw = img.naturalWidth, sh = img.naturalHeight;
+  const sy = Math.round(sh * top), part = Math.max(1, Math.round(sh * (bottom - top)));
+  const cv = document.createElement('canvas');
+  cv.width = Math.max(1, Math.round(sw * scale)); cv.height = Math.max(1, Math.round(part * scale));
+  const g = cv.getContext('2d', { willReadFrequently: true });
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(img, 0, sy, sw, part, 0, 0, cv.width, cv.height);
+  // in grigio e con il contrasto disteso: a colori il riconoscimento sbaglia molto di più
+  const im = g.getImageData(0, 0, cv.width, cv.height), d = im.data, hist = new Uint32Array(256);
+  for (let i = 0; i < d.length; i += 4) { const y = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8; d[i] = y; hist[y]++; }
+  const cut = (d.length / 4) * 0.02;
+  let lo = 0, hi = 255, acc = 0;
+  for (acc = 0; lo < 255 && (acc += hist[lo]) < cut; lo++);
+  for (acc = 0; hi > 0 && (acc += hist[hi]) < cut; hi--);
+  const k = 255 / Math.max(40, hi - lo);
+  for (let i = 0; i < d.length; i += 4) { let y = (d[i] - lo) * k; y = y < 0 ? 0 : y > 255 ? 255 : y; d[i] = d[i + 1] = d[i + 2] = y; }
+  g.putImageData(im, 0, 0);
+  return cv;
+}
+function catalogNames(c) {
+  if (!c._names) {
+    c._names = new Set();
+    for (const list of [c.records, c.cmRecords]) if (list) for (const rec of list) { const n = norm(rec.name); if (n) c._names.add(n); }
+  }
+  return c._names;
+}
+async function scanLocal(file) {
+  const msg = $('#scan-msg'), btn = $('#scan-btn');
+  const c = state.catalog;
+  if (!c) return;
+  const say = (text, cls) => { msg.hidden = !text; msg.className = 'note' + (cls ? ' ' + cls : ''); fill(msg, cls ? null : h('span', { class: 'spin' }), text ? (cls ? '' : ' ') + text : ''); };
+  btn.disabled = true;
+  say(ocrReady ? 'Leggo la carta dalla foto…' : 'Preparo lo scanner: la prima volta ci vuole un po\'…');
+  try {
+    const late = new Promise((_, reject) => setTimeout(() => reject(new AppError('lo scanner non parte', 'ocr_load')), 90000));
+    const [img, worker] = await Promise.all([loadPhoto(file), Promise.race([getOcr(), late])]);
+    ocrReady = true;
+    say('Leggo la carta dalla foto…');
+    const lists = [c.records, c.cmRecords], names = catalogNames(c);
+    const long = Math.max(img.naturalWidth, img.naturalHeight) || 1;
+    const read = async (cv) => { const out = await worker.recognize(cv); return (out && out.data && out.data.text) || ''; };
+    // prima tutta la foto; se il numero non salta fuori, la metà bassa ingrandita (lì stanno i numeri, scritti piccoli)
+    let text = await read(photoPart(img, 0, 1, Math.min(1, 2200 / long)));
+    let found = matchScan(text, lists, c.exp, names);
+    if (found.kind !== 'both' && found.kind !== 'number') {
+      text += '\n' + await read(photoPart(img, 0.45, 1, Math.min(1.5, 3400 / long)));
+      found = matchScan(text, lists, c.exp, names);
+    }
+    state.scanText = text;
+    if (state.catalog !== c) { say(''); return; }
+    log('Scanner: numeri ' + (found.numbers.join(', ') || '—') + ' · nomi ' + (found.names.join(', ') || '—') + ' → ' + found.kind);
+    if (found.kind === 'none') {
+      const guess = found.numbers[0] || found.names[0] || '';
+      if (!guess) { say('Non ho letto né nome né numero: riprova con la carta dritta, da vicino e senza riflessi.', 'warn'); return; }
+      $('#q').value = state.query = guess; runSearch();
+      say('Ho letto «' + guess + '» ma non la trovo in catalogo. Controlla il gioco scelto o correggi la ricerca.', 'warn');
+      return;
+    }
+    $('#q').value = state.query = found.used;
+    runSearch();
+    const first = state.results.list[0];
+    const read1 = [found.name && first ? first.name : '', found.num].filter(Boolean).join(' · ');
+    // si apre da sola soltanto se nome e numero coincidono con una carta sola; negli altri casi sceglie chi usa l'app
+    if (found.kind === 'both' && state.results.total === 1) { openCard(first); say('Letta dalla foto: «' + read1 + '». Controlla che sia la carta giusta.', 'ok'); }
+    else if (state.results.total === 1) say('Ho letto «' + read1 + '»: una carta possibile, controlla che sia quella giusta.', 'warn');
+    else say('Ho letto «' + read1 + '»: ' + state.results.total + ' carte possibili, scegli quella giusta.', 'warn');
+  } catch (e) {
+    const code = (e && e.code) || '';
+    if (code === 'ocr_photo') say('Foto non utilizzabile: riprova con un\'altra.', 'warn');
+    else if (code === 'ocr_load' || !ocrReady) say('Lo scanner non è partito: la prima volta serve la rete. Riprova tra poco.', 'warn');
+    else say('Non sono riuscito a leggere la carta: riprova con una foto più nitida.', 'warn');
+    log('Scanner: ' + ((e && e.message) || e), 'warn');
+  } finally { btn.disabled = false; releaseOcrLater(); }
 }
 
 /* ---------- storico ---------- */
@@ -2736,6 +2979,7 @@ function wireEvents() {
   $('#game-select').addEventListener('change', (e) => selectGame(Number(e.target.value)));
   for (const m of ['valutazione', 'vendita']) $('#mode-' + m).addEventListener('click', () => { state.ui.mode = m; saveConfig(); renderModes(); renderDetail(); });
   $('#q').addEventListener('input', onQueryInput);
+  $('#results-more').addEventListener('click', () => { state.picked = false; syncPicked(); $('#q').closest('.panel').scrollIntoView({ block: 'start', behavior: 'smooth' }); });
   $('#q').addEventListener('keydown', (e) => { if (e.key === 'Enter' && state.results.list[0]) { clearTimeout(searchTimer); openCard(state.results.list[0]); } });
   $('#lot-customer').addEventListener('input', (e) => { state.lot.customer = e.target.value; saveConfig(); });
   $('#lot-note').addEventListener('input', (e) => { state.lot.note = e.target.value; saveConfig(); });
@@ -2971,7 +3215,7 @@ async function boot() {
 }
 
 // agganci per le prove automatiche
-window.__vc = { state, Phone, pxOf, pxToGuide, mergeSettings, DEFAULT_SETTINGS, parseQuery, numKey, searchRecords, prepRecord, scoreRecord, evaluate, normListing, lotTotals, demoRoute, cardmarketUrl, roundStep, usableListings };
+window.__vc = { state, Phone, pxOf, pxToGuide, mergeSettings, DEFAULT_SETTINGS, parseQuery, numKey, searchRecords, prepRecord, scoreRecord, evaluate, normListing, lotTotals, demoRoute, cardmarketUrl, roundStep, usableListings, ocrNumbers, ocrNames, matchScan, norm };
 boot().catch((e) => { showGate(h('p', { class: 'note err', text: 'Avvio non riuscito: ' + ((e && e.message) || e) })); });
 
 </script>
