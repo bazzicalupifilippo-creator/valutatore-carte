@@ -12,7 +12,15 @@ const clean = (u) => String(u).replace(/\/+$/, '');
 const CT = clean(process.env.CT_BASE || 'https://api.cardtrader.com/api/v2');
 const CM = clean(process.env.CM_BASE || 'https://downloads.s3.cardmarket.com/productCatalog');
 const TCGDEX = clean(process.env.TCGDEX_BASE || 'https://api.tcgdex.net/v2');
-const TOKEN = (process.env.CARDTRADER_TOKEN || '').trim().replace(/^Bearer\s+/i, '');
+// il token incollato può avere attorno virgolette, spazi, a capo o la parola "Bearer": si tiene solo il token
+function cleanToken(raw) {
+  const t = String(raw || '').replace(/\s+/g, '');
+  const jwt = t.match(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/);
+  if (jwt) return jwt[0];
+  return t.replace(/^authorization:?/i, '').replace(/^bearer/i, '').replace(/^["'`<\[]+|["'`>\]]+$/g, '');
+}
+const TOKEN = cleanToken(process.env.CARDTRADER_TOKEN);
+const TOKEN_SHAPE = /^eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(TOKEN);
 const CODE = (process.env.APP_CODE || '').trim();
 const GAMES = (process.env.GAMES || '').trim() || 'pokemon, one piece, dragon ball, yu-gi-oh, lorcana';
 const OUT = path.resolve(ROOT, process.env.OUT_DIR || 'site');
@@ -45,7 +53,7 @@ async function getJson(url, headers, label) {
     try { res = await fetch(url, { headers: Object.assign({ Accept: 'application/json', 'User-Agent': 'ValutatoreCarte-builder' }, headers || {}) }); }
     catch (e) { last = e.message; await sleep(1500 * (i + 1)); continue; }
     if (res.status === 429 || res.status >= 500) { last = 'risposta ' + res.status; await sleep(2500 * (i + 1)); continue; }
-    if (res.status === 401) throw new Fatal(label + ': accesso rifiutato (401). Controlla il segreto CARDTRADER_TOKEN.');
+    if (res.status === 401) throw new Fatal(label + ': accesso rifiutato (401). Controlla il segreto CARDTRADER_TOKEN: ' + (TOKEN_SHAPE ? 'il valore ha la forma di un token, ma CardTrader non lo riconosce (forse è stato rigenerato o copiato a metà).' : 'il valore salvato non ha la forma di un token CardTrader (' + (TOKEN.length < 100 ? 'è troppo corto' : 'non inizia con eyJ') + ').'));
     if (!res.ok) throw new Error(label + ': risposta ' + res.status);
     try { return await res.json(); } catch { throw new Error(label + ': risposta non leggibile'); }
   }
