@@ -130,10 +130,17 @@ main { flex: 1; min-height: 0; padding: 14px 16px 18px; }
 .panel { scroll-margin-top: 8px; }
 @media (max-width: 1099px) { .results.picked > li:not(.cur) { display: none; } }
 @media (min-width: 1100px) { #results-more { display: none !important; } }
-.res { display: grid; grid-template-columns: 44px minmax(0,1fr) auto; gap: 10px; align-items: center; width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); cursor: pointer; text-align: left; }
+.results > li { display: flex; gap: 6px; align-items: stretch; }
+.res { flex: 1; min-width: 0; display: grid; grid-template-columns: 54px minmax(0,1fr) auto; gap: 10px; align-items: center; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); cursor: pointer; text-align: left; }
+.res.noimg { grid-template-columns: minmax(0,1fr) auto; }
+.fotolink { display: inline-flex; align-items: center; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 12px; font-weight: 600; text-decoration: none; }
+.ltag { display: inline-block; margin-left: 6px; padding: 0 4px; border: 1px solid var(--line); border-radius: 4px; font-family: var(--f-num); font-size: 10.5px; color: var(--ink-2); white-space: nowrap; vertical-align: 1px; }
+#peek { position: fixed; z-index: 40; width: 240px; aspect-ratio: 63/88; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); box-shadow: 0 12px 32px rgb(0 0 0 / 0.35); pointer-events: none; }
+#zoom { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; background: rgb(10 16 22 / 0.84); cursor: zoom-out; }
+#zoom img { max-width: min(92vw, 560px); max-height: calc(100vh - 96px); border-radius: 14px; background: var(--surface-2); box-shadow: 0 16px 48px rgb(0 0 0 / 0.5); }
 .res:hover { border-color: var(--ink-2); }
 .res[aria-current="true"] { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
-.thumb { width: 44px; aspect-ratio: 63/88; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--line); object-fit: cover; display: block; }
+.thumb { width: 54px; aspect-ratio: 63/88; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--line); object-fit: cover; display: block; }
 .res .t { font-weight: 600; overflow-wrap: anywhere; line-height: 1.25; }
 .res .s { font-size: 12px; color: var(--ink-2); overflow-wrap: anywhere; }
 .nchip { font-family: var(--f-num); font-size: 12px; padding: 2px 6px; border-radius: 5px; background: var(--surface-2); white-space: nowrap; }
@@ -141,8 +148,10 @@ main { flex: 1; min-height: 0; padding: 14px 16px 18px; }
 /* scheda carta */
 .empty { margin: auto; max-width: 46ch; text-align: center; color: var(--ink-2); padding: 28px 8px; display: flex; flex-direction: column; gap: 8px; }
 .empty b { color: var(--ink); font-family: var(--f-display); font-size: 17px; }
-.cardhead { display: grid; grid-template-columns: 74px minmax(0,1fr); gap: 14px; align-items: start; }
-.cardimg { width: 74px; aspect-ratio: 63/88; border-radius: 7px; border: 1px solid var(--line); background: var(--surface-2); object-fit: cover; display: block; }
+.cardhead { display: grid; grid-template-columns: 132px minmax(0,1fr); gap: 14px; align-items: start; }
+.cardhead.noimg { grid-template-columns: minmax(0,1fr); }
+.imgbtn { padding: 0; border: 0; background: none; border-radius: 8px; cursor: zoom-in; display: block; }
+.cardimg { width: 132px; aspect-ratio: 63/88; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); object-fit: cover; display: block; }
 .cardimg.ph { background: repeating-linear-gradient(135deg, var(--surface-2) 0 8px, var(--surface) 8px 16px); }
 .cardmeta { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .cardmeta .set { color: var(--ink-2); overflow-wrap: anywhere; }
@@ -154,6 +163,10 @@ main { flex: 1; min-height: 0; padding: 14px 16px 18px; }
 .chips { display: flex; flex-wrap: wrap; gap: 5px; }
 .chip { min-height: 26px; padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); cursor: pointer; font-size: 13px; }
 .chip[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); font-weight: 600; }
+select.chipsel { width: auto; min-height: 26px; max-width: 100%; padding: 2px 6px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); cursor: pointer; font-size: 13px; }
+select.chipsel.on { background: var(--ink); color: var(--surface); border-color: var(--ink); font-weight: 600; }
+.chipsel option { background: var(--surface); color: var(--ink); font-weight: 400; }
+.note .btn { margin: 6px 0 0; white-space: normal; }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); }
 .seg button { min-height: 30px; padding: 3px 10px; border: 0; background: transparent; cursor: pointer; font-size: 13px; border-right: 1px solid var(--line); white-space: nowrap; }
 .seg button:last-child { border-right: 0; }
@@ -247,6 +260,8 @@ details > summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
 
 /* telefono: tabella dei valori più stretta, pulsanti a tutta larghezza */
 @media (max-width: 520px) {
+  .cardhead { grid-template-columns: 96px minmax(0,1fr); gap: 10px; }
+  .cardimg { width: 96px; }
   main { padding: 10px 10px 16px; }
   .top { padding: 8px 10px; gap: 8px 10px; }
   .top select { min-width: 0; flex: 1; }
@@ -333,6 +348,10 @@ main { padding-bottom: max(18px, env(safe-area-inset-bottom)); }
         <section class="panel" aria-labelledby="h-cerca">
           <header><h2 id="h-cerca">Cerca carta</h2><span class="pill" id="cat-pill"></span></header>
           <div class="body">
+            <div class="field">
+              <span class="lab" id="lang-lab">Lingua della carta</span>
+              <div class="chips" id="lang-bar" role="group" aria-labelledby="lang-lab"></div>
+            </div>
             <div class="field">
               <label for="q">Nome e numero, oppure solo il numero</label>
               <div class="qrow">
@@ -433,6 +452,9 @@ main { padding-bottom: max(18px, env(safe-area-inset-bottom)); }
             <div class="body">
               <div class="field"><label for="s-basis">Valutazione basata su</label>
                 <select id="s-basis"><option value="cmmin">Minimo Cardmarket</option><option value="lowest">Il più basso tra minimo Cardmarket e CardTrader</option><option value="ct">Offerte CardTrader</option></select></div>
+              <div class="field"><label for="s-market">Se il minimo del listino è una copia rovinata, parti da questa % del prezzo di mercato</label>
+                <input type="number" id="s-market" min="0" max="100" step="5">
+                <span class="hint">Vale quando il minimo è sotto la metà del prezzo di mercato. Con 0 si usa sempre il minimo del listino.</span></div>
               <div class="field"><label for="s-resale">Vendita: prezzo reale di mercato da</label>
                 <select id="s-resale"><option value="trend">Cardmarket: tendenza di vendita</option><option value="avg7">Cardmarket: media vendite 7 giorni</option><option value="avg30">Cardmarket: media vendite 30 giorni</option><option value="ct">CardTrader: offerta più bassa nella lingua</option></select></div>
               <div class="field"><label for="s-scope">Venditori da considerare all'apertura di una carta</label>
@@ -480,12 +502,17 @@ main { padding-bottom: max(18px, env(safe-area-inset-bottom)); }
   </main>
 </div>
 
+<img id="peek" alt="" hidden>
+<div id="zoom" role="dialog" aria-modal="true" aria-label="Immagine della carta" hidden>
+  <img id="zoom-img" alt="Immagine della carta ingrandita">
+  <button class="btn" type="button" id="zoom-close">Chiudi</button>
+</div>
 <div id="print-sheet"></div>
 <div id="toasts" role="status" aria-live="polite"></div>
 
 <script type="module">
 /* ===================== strumenti di base ===================== */
-const VERSION = '1.9.2';
+const VERSION = '1.11.0';
 // true solo nella versione pubblicata fuori da Claude (app web installabile): lo imposta lo script di costruzione
 const STANDALONE = true;
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -563,11 +590,40 @@ const CT2COND = { 'mint': 'NM', 'near mint': 'NM', 'slightly played': 'EX', 'mod
 const LANGS = {
   it: 'Italiano', en: 'Inglese', fr: 'Francese', de: 'Tedesco', es: 'Spagnolo', pt: 'Portoghese',
   jp: 'Giapponese', ja: 'Giapponese', kr: 'Coreano', ko: 'Coreano', 'zh-cn': 'Cinese sempl.', cn: 'Cinese sempl.', zh: 'Cinese',
-  'zh-tw': 'Cinese trad.', tw: 'Cinese trad.', ru: 'Russo', nl: 'Olandese', pl: 'Polacco', id: 'Indonesiano', th: 'Thailandese',
+  'zh-tw': 'Cinese trad.', tw: 'Cinese trad.', ru: 'Russo', nl: 'Olandese', pl: 'Polacco', sv: 'Svedese', id: 'Indonesiano', th: 'Thailandese',
 };
 const langName = (code) => LANGS[String(code || '').toLowerCase()] || String(code || '').toUpperCase();
+// dentro una frase: per esteso, senza abbreviazioni
+const LANGS_LONG = { 'zh-cn': 'Cinese semplificato', cn: 'Cinese semplificato', 'zh-tw': 'Cinese tradizionale', tw: 'Cinese tradizionale' };
+const langSay = (code) => LANGS_LONG[String(code || '').toLowerCase()] || langName(code);
 const CM_LANG = { en: 1, fr: 2, de: 3, es: 4, it: 5, 'zh-cn': 6, cn: 6, zh: 6, jp: 7, ja: 7, pt: 8, ru: 9, kr: 10, ko: 10, 'zh-tw': 11, tw: 11 };
 const DEFAULT_LANGS = ['it', 'en', 'fr', 'de', 'es', 'pt', 'jp'];
+
+/* ===================== lingua della carta, scelta prima di cercare ===================== */
+// La numerazione cambia da una lingua all'altra: i set giapponesi, cinesi e occidentali sono set diversi.
+// Ordine di comodità al banco: le prime compaiono come pulsanti, le altre nel menu «Altre…».
+const LANG_ORDER = ['it', 'en', 'jp', 'zh-cn', 'zh-tw', 'kr', 'fr', 'de', 'es', 'pt', 'nl', 'ru', 'pl', 'sv', 'id', 'th'];
+const LANG_TOP = 6;
+// codice lingua come lo usa il catalogo, in minuscolo: "ja" e "ko" sono "jp" e "kr"
+function langKey(code) {
+  const k = String(code == null ? '' : code).trim().toLowerCase().replace('_', '-');
+  return k === 'ja' ? 'jp' : k === 'ko' ? 'kr' : k === 'cn' ? 'zh-cn' : k === 'tw' ? 'zh-tw' : k;
+}
+// ls = lingue in cui esiste un set; "zh" da solo vale per entrambi i cinesi
+const langIn = (ls, key) => ls.has(key) || (key === 'zh' && (ls.has('zh-cn') || ls.has('zh-tw')));
+const langRank = (code) => { const i = LANG_ORDER.indexOf(langKey(code)); return i < 0 ? 99 : i; };
+const LANG_TAG = { 'zh-cn': 'CN', 'zh-tw': 'TW' };
+const langTag = (key) => LANG_TAG[key] || key.toUpperCase();
+// Set che CardTrader pubblica in una lingua sola senza indicarla (Pokémon): la lingua si ricava dal nome del set.
+const SET_LANG_HINTS = [
+  [/simplified chinese|^collect 151\b|^gem pack\b|^cs[a-z0-9.]*:/i, 'zh-cn'],
+  [/traditional chinese/i, 'zh-tw'], [/\bkorean?\b/i, 'kr'], [/\bindonesian?\b/i, 'id'], [/\bthai(land)?\b/i, 'th'], [/\bjapanese\b/i, 'jp'],
+];
+function hintLangs(name) {
+  const out = [];
+  for (const [re, l] of SET_LANG_HINTS) if (re.test(String(name || ''))) out.push(l);
+  return out;
+}
 
 // Giochi su Cardmarket: numero del listino pubblico e nome usato negli indirizzi del sito.
 const CM_GAMES = [
@@ -589,7 +645,7 @@ const DEFAULT_SETTINGS = {
   header: 'Pokéduo Italia',
   footer: 'Valutazione indicativa basata sui prezzi di mercato (CardTrader e Cardmarket) alla data indicata. I valori dipendono dalla condizione reale delle carte.',
   v: 3,
-  cashPct: 70, creditPct: 82, roundStep: 0.1,
+  cashPct: 70, creditPct: 82, roundStep: 0.1, marketPct: 80,
   basis: 'cmmin', priceRule: 'min', scope: 'all', anchor: 'auto', resale: 'trend',
   mult: { NM: 100, EX: 85, GD: 70, LP: 55, PL: 40, PO: 25 },
   updatedAt: 0,
@@ -635,11 +691,19 @@ function parseQuery(q) {
 }
 
 // Prepara un record del catalogo per la ricerca. exp = {name, code}
+// Molte carte hanno il totale del set solo nel testo della versione ("CSV9C | 122/208", "Ultra Rare | 022/088")
+const VER_FRAC = /(?:^|[^0-9A-Za-z])([A-Za-z]{0,4}\d+[a-z]?)\s*\/\s*([A-Za-z]{0,4}\d+)(?![0-9])/;
 function prepRecord(rec, exp) {
   const sp = splitNumber(rec.num);
   rec.k = numKey(sp.left);
   rec.kd = tailDigits(rec.k);
   rec.tk = numKey(sp.total);
+  rec.tr = '';
+  // …vale come totale certo solo se il numero davanti alla barra è proprio quello della carta
+  if (!rec.tk && rec.k && rec.ver) {
+    const m = rec.ver.match(VER_FRAC);
+    if (m && numKey(m[1]) === rec.k) { rec.tk = numKey(m[2]); rec.tr = m[2]; }
+  }
   rec.nn = norm(rec.name + ' ' + (rec.ver || ''));
   rec.hay = rec.nn + ' ' + norm((exp ? exp.name + ' ' + (exp.code || '') : '') + ' ' + rec.num);
   return rec;
@@ -680,34 +744,49 @@ function scoreRecord(rec, pq, exp) {
   for (const w of pq.words) {
     if (rec.nn.startsWith(w)) score += 22;
     else if (rec.nn.includes(' ' + w)) score += 18;
-    else if (rec.hay.includes(w)) score += 8;
+    // la sigla esatta del set ("sv2a", "mew") pesa più di una parola trovata nel nome del set
+    else if (rec.hay.includes(w)) score += exp && exp.ck && exp.ck === w ? 30 : 8;
+    // sigla del set principale ("sv2a") cercando una carta di un suo sotto-set (reverse, master ball…), che ha un'altra sigla
+    else if (exp && exp.bk && exp.bk === w) score += 24;
     else return -1;
   }
   return score;
 }
 
 // lists = uno o più elenchi di record (catalogo CardTrader, poi carte presenti solo su Cardmarket)
-function searchRecords(lists, expMap, pq, limit = 80) {
-  if (!pq.numKey && !pq.words.length) return { total: 0, list: [] };
+// lang = lingua della carta scelta prima di cercare ('' = tutte): restano solo i set che esistono in quella lingua.
+// I set di cui non si conosce la lingua restano, in fondo all'elenco; unsure dice quanti sono.
+function searchRecords(lists, expMap, pq, limit = 80, lang = '') {
+  if (!pq.numKey && !pq.words.length) return { total: 0, list: [], unsure: 0 };
+  const want = lang ? langKey(lang) : '';
   const hits = [];
+  let unsure = 0;
   for (const records of lists) {
     if (!records) continue;
     for (const rec of records) {
-      const sc = scoreRecord(rec, pq, expMap.get(rec.exp));
+      const exp = expMap.get(rec.exp);
+      let pen = 0;
+      if (want) {
+        const ls = exp && exp.ls;
+        if (ls) { if (!langIn(ls, want)) continue; } else pen = 25;
+      }
+      const sc = scoreRecord(rec, pq, exp);
+      if (sc < 0) continue;
+      if (pen) unsure++;
       // a parità, prima le carte del catalogo CardTrader
-      if (sc >= 0) hits.push([rec.src === 'cm' ? sc - 3 : sc, rec]);
+      hits.push([(rec.src === 'cm' ? sc - 3 : sc) - pen, rec]);
     }
   }
   hits.sort((a, b) => b[0] - a[0] || b[1].exp - a[1].exp || a[1].name.localeCompare(b[1].name) || a[1].id - b[1].id);
-  return { total: hits.length, list: hits.slice(0, limit).map((x) => x[1]) };
+  return { total: hits.length, list: hits.slice(0, limit).map((x) => x[1]), unsure };
 }
 
 // Sigle di rarità che si leggono accanto al numero: scriverle non deve far sparire la carta
 const RARITY_WORDS = new Set(['c', 'u', 'r', 'rr', 'rrr', 'sr', 'ssr', 'hr', 'ur', 'ar', 'sar', 'csr', 'chr', 's', 'k', 'a', 'h', 'pr', 'tr', 'ir', 'sir', 'ace', 'l', 'uc', 'sec', 'p', 'n']);
 // Ricerca a partire dal testo scritto: se la lettura più ovvia non trova niente, prova le altre sensate.
-function searchQuery(lists, expMap, q, limit = 80) {
+function searchQuery(lists, expMap, q, limit = 80, lang = '') {
   const pq = parseQuery(q);
-  const res = searchRecords(lists, expMap, pq, limit);
+  const res = searchRecords(lists, expMap, pq, limit, lang);
   if (res.total || !pq.numKey) return { pq, ...res };
   const tries = [];
   // "010/151 SAR": la rarità non fa parte del nome
@@ -720,7 +799,7 @@ function searchQuery(lists, expMap, q, limit = 80) {
       tries.push({ ...pq, num: w, numKey: numKey(w), words: [...pq.words.slice(0, i), ...pq.words.slice(i + 1), norm(pq.num)].filter(Boolean) });
     });
   }
-  for (const alt of tries) { const r = searchRecords(lists, expMap, alt, limit); if (r.total) return { pq: alt, ...r }; }
+  for (const alt of tries) { const r = searchRecords(lists, expMap, alt, limit, lang); if (r.total) return { pq: alt, ...r }; }
   return { pq, ...res };
 }
 
@@ -790,9 +869,9 @@ function ocrNames(text, names, max = 4) {
 }
 
 // Dal testo letto alla ricerca in catalogo: nome + numero, poi solo numero, poi solo nome.
-function matchScan(text, lists, expMap, names) {
+function matchScan(text, lists, expMap, names, lang = '') {
   const numbers = ocrNumbers(text), found = ocrNames(text, names);
-  const run = (q) => searchQuery(lists, expMap, q, 80);
+  const run = (q) => searchQuery(lists, expMap, q, 80, lang);
   const base = { numbers, names: found };
   for (const num of numbers) for (const name of found) { const res = run(name + ' ' + num); if (res.total) return { ...base, kind: 'both', used: name + ' ' + num, num, name, res }; }
   for (const num of numbers) { const res = run(num); if (res.total) return { ...base, kind: 'number', used: num, num, name: '', res }; }
@@ -868,9 +947,15 @@ function roundStep(v, step) {
   return Math.round(Math.round(v / s) * s * 100) / 100;
 }
 
+// Sotto questa quota del prezzo di mercato, il "minimo" del listino non è credibile come minimo di una Near Mint.
+const LOW_TRUST = 0.5;
+
 /* Cuore della valutazione.
    Base "cmmin": il Near Mint vale il minimo Cardmarket (prezzo più basso in vendita, non il prezzo di rivendita);
-   le altre condizioni sono una percentuale di quel minimo. Base "lowest": come sopra, ma se l'offerta CardTrader
+   le altre condizioni sono una percentuale di quel minimo.
+   Il minimo del listino pubblico però è la copia più economica d'Europa in qualunque condizione e lingua: per circa
+   metà delle carte è una copia rovinata, molto sotto il mercato. In quel caso si parte da una quota (Impostazioni,
+   di base 80%) del prezzo di mercato: il più basso tra tendenza, media a 7 giorni e media a 30 giorni. Base "lowest": come sopra, ma se l'offerta CardTrader
    della stessa condizione è più bassa vince lei. Base "ct": solo offerte CardTrader. */
 function evaluate({ listings, guide, settings, scope, lang, variant, cmManual, sellManual }) {
   const offers = usableListings(listings, { lang, variant });
@@ -892,16 +977,23 @@ function evaluate({ listings, guide, settings, scope, lang, variant, cmManual, s
     return null;
   });
   const manual = Number(cmManual) > 0 ? Number(cmManual) : null;
-  const cmMin = manual || (cm && cm.low) || null;
+  const low = (cm && cm.low) || null;
+  const sold = cm ? [cm.trend, cm.avg7, cm.avg30].filter((v) => v > 0) : [];
+  const market = sold.length ? Math.min(...sold) : null;
+  const guard = Math.min(100, Math.max(0, Number(settings.marketPct) || 0)) / 100;
+  const lowOdd = !!(low && market && guard > 0 && low < market * LOW_TRUST);
+  const cmMinList = lowOdd ? Math.round(market * guard * 100) / 100 : low;   // punto di partenza senza correzioni a mano
+  const cmMin = manual || cmMinList || null;
+  const cmMinKind = manual ? 'manual' : lowOdd ? 'market' : low ? 'low' : 'none';
   const basis = settings.basis || 'cmmin';
   let rows, anchor = null, basisUsed = basis;
 
   if (basis !== 'ct' && cmMin) {
-    anchor = { value: cmMin, source: manual ? 'minimo Cardmarket scritto a mano' : 'minimo Cardmarket' };
+    anchor = { value: cmMin, source: manual ? 'minimo Cardmarket scritto a mano' : lowOdd ? 'stima dal prezzo di mercato Cardmarket' : 'minimo Cardmarket' };
     rows = CONDS.map((c, i) => {
       const base = cmMin * mult(c.id);
       if (basis === 'lowest' && ct[i] && ct[i].value < base) return Object.assign({ cond: c.id }, ct[i]);
-      return { cond: c.id, kind: i === 0 ? 'cm' : 'cmest', value: base, pct: Math.round(mult(c.id) * 100), manual: !!manual };
+      return { cond: c.id, kind: i === 0 ? 'cm' : 'cmest', value: base, pct: Math.round(mult(c.id) * 100), manual: !!manual, guess: cmMinKind === 'market' };
     });
   } else {
     basisUsed = 'ct';
@@ -946,7 +1038,7 @@ function evaluate({ listings, guide, settings, scope, lang, variant, cmManual, s
     r.cash = r.value == null ? null : roundStep(r.value * settings.cashPct / 100, settings.roundStep);
     r.credit = r.value == null ? null : roundStep(r.value * settings.creditPct / 100, settings.roundStep);
   });
-  return { rows, offers, cm, cmMin, cmManual: manual, sellList: sellList == null ? null : Math.round(sellList * 100) / 100, sellManual: sellHand, anchor, cur, special, basisUsed, fallback: basisUsed !== basis };
+  return { rows, offers, cm, cmMin, cmMinKind, cmMinList: cmMinList || null, cmLow: low, market, marketPct: Math.round(guard * 100), cmManual: manual, sellList: sellList == null ? null : Math.round(sellList * 100) / 100, sellManual: sellHand, anchor, cur, special, basisUsed, fallback: basisUsed !== basis };
 }
 
 function lotTotals(items, settings) {
@@ -1161,7 +1253,8 @@ const DEMO_CT_CONDS = ['Near Mint', 'Slightly Played', 'Moderately Played', 'Pla
 const DEMO_EXPS = [
   { id: 9101, game_id: 5, code: 'ES128', name: 'Set di esempio 128', langs: ['it', 'en', 'fr', 'de', 'es', 'pt'] },
   { id: 9102, game_id: 5, code: 'ES30', name: 'Collezione 30 (esempio)', langs: ['it', 'en', 'fr', 'de', 'es', 'pt', 'jp'] },
-  { id: 9103, game_id: 5, code: 'ESJP', name: 'Set giapponese (esempio)', langs: ['jp', 'kr', 'zh-CN'] },
+  { id: 9103, game_id: 5, code: 'ESJP', name: 'Set giapponese (esempio)', langs: ['jp', 'kr', 'zh-TW'] },
+  { id: 9104, game_id: 5, code: 'ESCN', name: 'Set cinese (esempio)', fixedLang: 'zh-CN' },
   { id: 9201, game_id: 15, code: 'OP01', name: 'Set One Piece di esempio', langs: ['en', 'jp', 'fr'] },
   { id: 9301, game_id: 9, code: 'FB01', name: 'Set Dragon Ball di esempio', langs: ['en', 'jp', 'fr', 'it'] },
   { id: 9401, game_id: 1, code: 'ESM', name: 'Set Magic di esempio', langs: ['en', 'it', 'jp', 'de', 'fr'] },
@@ -1180,6 +1273,9 @@ const DEMO_CARDS = [
   [910203, 9102, 'Pikachu', '', '030/030', 'Promo', 7013, 14],
   [910301, 9103, 'Pikachu', '', '042/071', 'Common', 7021, 1.2],
   [910302, 9103, 'Charizard ex', '', '013/071', 'Double Rare', 7022, 18],
+  [910303, 9103, 'Eevee', '', '101/128', 'Common', 7023, 0.9],
+  [910401, 9104, 'Pikachu', '', '042/128', 'Common', 7031, 2.4],
+  [910402, 9104, 'Gengar', '', '057/128', 'Rare', 7032, 4.1],
   [920101, 9201, 'Monkey D. Luffy', '', 'OP01-003', 'Leader', 7101, 4.5],
   [920102, 9201, 'Roronoa Zoro', '', 'OP01-025', 'Super Rare', 7102, 12],
   [920103, 9201, 'Roronoa Zoro', 'Parallela', 'OP01-025', 'Super Rare', 7103, 85],
@@ -1201,10 +1297,12 @@ function demoBlueprints(expId) {
   const pre = DEMO_PREFIX[exp.game_id];
   return DEMO_CARDS.filter((c) => c[1] === expId).map((c) => ({
     id: c[0], name: c[2], version: c[3] || null, game_id: exp.game_id, category_id: 1000 + exp.game_id, expansion_id: expId,
-    fixed_properties: { collector_number: c[4], [pre + '_rarity']: c[5] }, card_market_ids: [c[6]], tcg_player_id: null, image_url: '/uploads/esempio/' + c[0] + '.png',
+    // un set uscito in una lingua sola ha la lingua tra le proprietà fisse, non tra quelle da scegliere
+    fixed_properties: Object.assign({ collector_number: c[4], [pre + '_rarity']: c[5] }, exp.fixedLang ? { [pre + '_language']: exp.fixedLang } : null),
+    card_market_ids: [c[6]], tcg_player_id: null, image_url: '/uploads/esempio/preview_' + c[0] + '.png',
     editable_properties: [
       { name: 'condition', type: 'string', possible_values: DEMO_CT_CONDS },
-      { name: pre + '_language', type: 'string', possible_values: exp.langs },
+      ...(exp.fixedLang ? [] : [{ name: pre + '_language', type: 'string', possible_values: exp.langs }]),
       { name: 'signed', type: 'boolean' }, { name: 'altered', type: 'boolean' },
     ],
   }));
@@ -1214,6 +1312,7 @@ function demoListings(bpId, lang, foil) {
   if (!card) return [];
   const exp = DEMO_EXPS.find((e) => e.id === card[1]);
   const pre = DEMO_PREFIX[exp.game_id];
+  const expLangs = exp.langs || [exp.fixedLang];
   let seed = bpId; for (const ch of lang) seed = (seed * 31 + ch.charCodeAt(0)) | 0;
   const rnd = demoRng(seed + (foil ? 7 : 0));
   const condMul = [1, 0.86, 0.7, 0.56, 0.4, 0.24], condW = [0.45, 0.65, 0.77, 0.87, 0.95, 1];
@@ -1222,7 +1321,7 @@ function demoListings(bpId, lang, foil) {
   const out = [];
   for (let i = 0; i < 34; i++) {
     const r = rnd(); const ci = condW.findIndex((w) => r <= w);
-    const l = lang || exp.langs[Math.floor(rnd() * exp.langs.length)];
+    const l = lang || expLangs[Math.floor(rnd() * expLangs.length)];
     const reverse = pre === 'pokemon' && rnd() < 0.2;
     const price = card[7] * condMul[ci] * (0.88 + rnd() * 0.5) * (langMul[l] || 0.9) * (reverse ? 1.35 : 1) * (foil ? 1.8 : 1);
     const hash = { condition: DEMO_CT_CONDS[ci], [pre + '_language']: l, signed: false, altered: false };
@@ -1268,7 +1367,7 @@ function demoRoute(url) {
       const g = Number(qs.get('game_id'));
       return DEMO_GAMES.filter((x) => !g || x.id === g).map((x) => ({
         id: 1000 + x.id, name: x.display_name + ' Singles', game_id: x.id,
-        properties: [{ name: 'condition', type: 'string', possible_values: DEMO_CT_CONDS }, { name: DEMO_PREFIX[x.id] + '_language', type: 'string', possible_values: ['en', 'it', 'fr', 'de', 'es', 'pt', 'jp'] }],
+        properties: [{ name: 'condition', type: 'string', possible_values: DEMO_CT_CONDS }, { name: DEMO_PREFIX[x.id] + '_language', type: 'string', possible_values: ['en', 'it', 'fr', 'de', 'es', 'pt', 'nl', 'kr', 'jp', 'zh-CN', 'zh-TW'] }],
       }));
     }
     if (p === '/expansions') return DEMO_EXPS.map(({ id, game_id, code, name }) => ({ id, game_id, code, name }));
@@ -1282,6 +1381,25 @@ function demoRoute(url) {
   }
   if (u.hostname === 'api.tcgdex.net') return u.pathname.includes('/en/') ? [{ id: 'es128', name: 'Set di esempio 128', cardCount: { official: 128, total: 150 } }] : [];
   return null;
+}
+
+// Nell'esempio le figure delle carte sono disegnate qui, senza rete: un cartoncino colorato con nome e numero.
+function demoPicture(key) {
+  const id = Number(String(key).replace(/\D/g, ''));
+  const card = DEMO_CARDS.find((c) => c[0] === id);
+  if (!card) return Promise.resolve(null);
+  const k = String(key).startsWith('g') ? 3 : 1;   // la versione grande ha il triplo dei punti
+  const cv = document.createElement('canvas');
+  cv.width = 180 * k; cv.height = 251 * k;
+  const g = cv.getContext('2d');
+  g.scale(k, k);
+  const hue = (id * 47) % 360;
+  g.fillStyle = 'hsl(' + hue + ' 55% 78%)'; g.fillRect(0, 0, 180, 251);
+  g.fillStyle = 'hsl(' + hue + ' 45% 52%)'; g.fillRect(12, 34, 156, 104);
+  g.fillStyle = '#14202b'; g.font = '600 15px sans-serif'; g.fillText(card[2].slice(0, 18), 12, 24);
+  g.font = '11px sans-serif'; g.fillText('Figura di esempio', 12, 160);
+  g.font = '600 12px monospace'; g.fillText(card[4], 12, 238);
+  return new Promise((res) => cv.toBlob((b) => res(b ? URL.createObjectURL(b) : null), 'image/png'));
 }
 
 class DemoBackend {
@@ -1318,7 +1436,7 @@ class DemoBackend {
   async remove(rel) { this.files.delete(rel); this.persist(); }
   async exists(rel) { return this.files.has(rel); }
   async list(relDir) { const pre = relDir.replace(/\/$/, '') + '/'; return [...this.files.keys()].filter((k) => k.startsWith(pre) && !k.slice(pre.length).includes('/')).map((k) => k.slice(pre.length)); }
-  async imageUrl() { return null; }
+  async imageUrl(url, key) { return demoPicture(key); }
   async print() { throw new AppError("La stampa funziona nell'app installata sul PC."); }
   async openFolder() { throw new AppError("La cartella dati esiste solo nell'app installata sul PC."); }
 }
@@ -1532,9 +1650,10 @@ const DAY = 86400000;
 const state = {
   backend: null, token: '', tokenOk: null, accountName: '',
   settings: clone(DEFAULT_SETTINGS),
-  ui: { gameId: null, lang: {}, mode: 'valutazione' },
+  // lang = lingua scelta l'ultima volta nella scheda di una carta; flang = lingua scelta prima di cercare ('' = tutte)
+  ui: { gameId: null, lang: {}, flang: {}, mode: 'valutazione' },
   games: [], catalog: null,
-  query: '', results: { total: 0, list: [] }, pq: null,
+  query: '', results: { total: 0, list: [], unsure: 0 }, pq: null, langOnce: null,
   card: null, cardGen: 0,
   lot: { customer: '', note: '', items: [] },
   history: [], histSel: null, histQuery: '',
@@ -1616,6 +1735,8 @@ class Catalog {
     this.game = game; this.records = []; this.exp = new Map(); this.done = {}; this.langsByExp = {};
     this.singles = new Set(); this.gameLangs = []; this.learned = {}; this.ext = {};
     this.cmRecords = [];
+    this.pokemon = squash(game.name + ' ' + (game.display_name || '')).includes('pokemon');
+    this.lv = 0;   // 2 = le lingue dei set a lingua unica sono già state lette dalle proprietà fisse delle carte
     this.alive = true; this.ready = false; this.building = false; this.progress = { done: 0, total: 0 };
     this.errors = 0; this.error = ''; this.saving = Promise.resolve();
   }
@@ -1640,7 +1761,7 @@ class Catalog {
     if (!force) {
       const meta = await b.readJson(this.dir() + '/meta.json');
       if (meta && meta.v === 1) {
-        this.done = meta.done || {}; this.langsByExp = meta.langs || {};
+        this.done = meta.done || {}; this.langsByExp = meta.langs || {}; this.lv = meta.lv || 1;
         for (let i = 0; i < (meta.parts || 0); i++) {
           const part = await b.readJson(this.dir() + '/p' + i + '.json');
           if (!this.alive) return;
@@ -1659,8 +1780,12 @@ class Catalog {
     const now = Date.now();
     const ids = exps.map((e) => e.id);
     const newest = new Set([...ids].sort((a, c) => c - a).slice(0, 12));
-    const todo = ids.filter((id) => !this.done[id] || (newest.has(id) && now - this.done[id] > 3 * DAY));
+    // una volta sola: i set già scaricati di cui non si conosce la lingua si riscaricano, per leggerla dalle carte
+    const redo = new Set();
+    if (this.lv < 2) for (const r of this.records) if (this.done[r.exp] && !(this.langsByExp[r.exp] || []).length) redo.add(r.exp);
+    const todo = ids.filter((id) => !this.done[id] || redo.has(id) || (newest.has(id) && now - this.done[id] > 3 * DAY));
     if (todo.length) await this.build(todo);
+    if (this.lv < 2 && this.alive) { this.lv = 2; await this.save(); }
     this.loadTotals();
     this.loadCardmarket();
     notifyCatalog();
@@ -1677,6 +1802,11 @@ class Catalog {
       if (total) this.ext[id] = String(total);
     }
     this.gameLangs = Array.isArray(meta.langs) ? meta.langs.map(String) : [];
+    // lingue di ogni set: {s: [elenchi di lingue], m: {id del set: posizione dell'elenco}}
+    try {
+      const el = JSON.parse(meta.el || 'null');
+      if (el && Array.isArray(el.s) && el.m) for (const [id, i] of Object.entries(el.m)) { const v = el.s[i]; if (typeof v === 'string' && v) this.langsByExp[id] = v.split(','); }
+    } catch { /* dati caricati da una versione precedente: senza lingue per set */ }
     this.pricesAt = meta.pricesAt || null; this.pricesDay = meta.pricesDay || '';
     this.building = true; this.remote = true; this.progress = { done: 0, total: meta.chunks || 0 };
     notifyCatalog();
@@ -1751,6 +1881,7 @@ class Catalog {
     if (replace) this.records = this.records.filter((r) => r.exp !== expId);
     const exp = this.expOf(expId);
     const anyProps = blueprints.some((b) => Array.isArray(b.editable_properties));
+    const fixedLangs = new Set();
     for (const b of blueprints) {
       if (!b || b.id == null) continue;
       const props = Array.isArray(b.editable_properties) ? b.editable_properties : [];
@@ -1763,6 +1894,11 @@ class Catalog {
       if (!this.langsByExp[expId]) {
         const lp = props.find((p) => p && /(^|_)language$/.test(p.name) && Array.isArray(p.possible_values));
         if (lp) this.langsByExp[expId] = lp.possible_values.map(String);
+        else {
+          // set che esiste in una lingua sola: la lingua non si sceglie, è scritta tra le proprietà fisse della carta
+          const fk = Object.keys(fp).find((k) => /(^|_)language$/.test(k));
+          for (const v of fk ? [].concat(fp[fk]) : []) if (typeof v === 'string' && v) fixedLangs.add(v);
+        }
       }
       const rarKey = Object.keys(fp).find((k) => /rarity$/.test(k));
       const cm = Array.isArray(b.card_market_ids) ? b.card_market_ids.filter(Boolean) : b.card_market_id ? [b.card_market_id] : [];
@@ -1771,6 +1907,7 @@ class Catalog {
         num: number == null ? '' : String(number), rar: rarKey ? String(fp[rarKey] || '') : '', cm, img: imgOf(b),
       }, exp));
     }
+    if (!this.langsByExp[expId] && fixedLangs.size) this.langsByExp[expId] = [...fixedLangs];
     this.done[expId] = Date.now();
   }
 
@@ -1807,26 +1944,40 @@ class Catalog {
 
   computeStats() {
     const tally = new Map();
-    for (const e of this.exp.values()) { e.maxNum = 0; e.count = 0; e.totalKey = ''; }
+    for (const e of this.exp.values()) { e.maxNum = 0; e.count = 0; e.totalKey = ''; e.numbered = 0; }
     for (const r of this.records) {
       const e = this.expOf(r.exp);
       e.count++;
+      if (r.k) e.numbered = (e.numbered || 0) + 1;
       if (/^\d+$/.test(r.k)) { const n = Number(r.k); if (n > e.maxNum) e.maxNum = n; }
       if (r.tk) { let m = tally.get(r.exp); if (!m) tally.set(r.exp, (m = new Map())); m.set(r.tk, (m.get(r.tk) || 0) + 1); }
     }
     for (const [id, m] of tally) {
       let best = '', bc = 0;
       for (const [k, c] of m) if (c > bc) { best = k; bc = c; }
-      this.exp.get(id).totalKey = best;
+      // il totale vale per tutto il set solo se lo porta la gran parte delle sue carte numerate:
+      // nelle raccolte di promo con totali diversi, ogni carta tiene il suo e le altre restano senza
+      const e = this.exp.get(id);
+      if (bc >= 0.6 * (e.numbered || bc)) e.totalKey = best;
     }
     for (const e of this.exp.values()) e.softTotal = e.totalKey ? '' : String(this.learned[e.id] || this.ext[e.id] || '');
+    // sigla e lingue del set pronte per la ricerca; ls = null quando la lingua non si conosce
+    for (const e of this.exp.values()) {
+      e.ck = norm(e.code);
+      const l = this.langsByExp[e.id];
+      const known = l && l.length ? l : this.pokemon && e.id > 0 ? hintLangs(e.name) : [];
+      e.ls = known.length ? new Set(known.map(langKey)) : null;
+    }
     // i sotto-set ("Collect 151 - Master ball Reverse Holo") prendono il totale del set principale ("Collect 151")
     const byName = new Map();
     for (const e of this.exp.values()) { e.sub = e.name.includes(' - '); if (!e.sub) byName.set(norm(e.name), e); }
     for (const e of this.exp.values()) {
-      if (!e.sub || e.totalKey || e.softTotal) continue;
+      e.bk = '';
+      if (!e.sub) continue;
       const base = byName.get(norm(e.name.slice(0, e.name.indexOf(' - '))));
-      if (base) e.softTotal = base.totalKey || base.softTotal || '';
+      if (!base) continue;
+      e.bk = norm(base.code);
+      if (!e.totalKey && !e.softTotal) e.softTotal = base.totalKey || base.softTotal || '';
     }
   }
 
@@ -1834,7 +1985,7 @@ class Catalog {
     this.saving = this.saving.then(async () => {
       const b = state.backend, size = 4000, parts = Math.ceil(this.records.length / size);
       for (let i = 0; i < parts; i++) await b.writeJson(this.dir() + '/p' + i + '.json', this.records.slice(i * size, (i + 1) * size).map(slim));
-      await b.writeJson(this.dir() + '/meta.json', { v: 1, parts, done: this.done, langs: this.langsByExp, count: this.records.length, savedAt: Date.now() });
+      await b.writeJson(this.dir() + '/meta.json', { v: 1, lv: this.lv, parts, done: this.done, langs: this.langsByExp, count: this.records.length, savedAt: Date.now() });
     }).catch((e) => log('Salvataggio del catalogo non riuscito: ' + e.message, 'warn'));
     return this.saving;
   }
@@ -1877,12 +2028,59 @@ class Catalog {
   }
 
   langsFor(rec) {
-    const l = this.langsByExp[rec.exp] || this.gameLangs;
+    const e = this.exp.get(rec.exp);
+    let l = this.langsByExp[rec.exp];
+    // lingua ricavata dal nome del set: scritta come la scrive il gioco ("zh-CN")
+    if (!(l && l.length) && e && e.ls) { l = this.gameLangs.filter((g) => e.ls.has(langKey(g))); if (!l.length) l = [...e.ls]; }
+    if (!(l && l.length)) l = this.gameLangs;
     return l && l.length ? l : DEFAULT_LANGS;
+  }
+  // le lingue tra cui scegliere prima di cercare: quelle del gioco, le più usate al banco per prime
+  langChoices() {
+    const seen = new Map();
+    const add = (code) => { const k = langKey(code); if (k && !seen.has(k)) seen.set(k, String(code)); };
+    for (const g of this.gameLangs) add(g);
+    for (const l of Object.values(this.langsByExp)) for (const code of l || []) add(code);
+    if (!seen.size) for (const d of DEFAULT_LANGS) add(d);
+    return [...seen.values()].sort((a, b) => langRank(a) - langRank(b) || langName(a).localeCompare(langName(b)));
+  }
+  // La stessa carta (nome e numero uguali) nel set principale da cui deriva un sotto-set: "csv8-m" -> "csv8",
+  // "Pokémon Card 151 - Master Ball Reverse Holo" -> "Pokémon Card 151". Serve per la figura quando manca.
+  sibling(rec) {
+    if (this._sibN !== this.records.length) {
+      this._sib = new Map(); this._sibN = this.records.length;
+      for (const r of this.records) {
+        if (!r.k || !Images.real(r)) continue;
+        const key = norm(r.name) + '|' + r.k;
+        const a = this._sib.get(key);
+        if (a) a.push(r); else this._sib.set(key, [r]);
+      }
+    }
+    const list = this._sib.get(norm(rec.name) + '|' + rec.k);
+    const e = this.exp.get(rec.exp);
+    if (!list || !e) return null;
+    const parts = String(e.code || '').toLowerCase().split('-').filter(Boolean);
+    const base = parts.length > 1 ? parts.reduce((a, b) => (b.length > a.length ? b : a)) : '';
+    const cut = e.name.indexOf(' - ');
+    const baseName = cut > 0 ? norm(e.name.slice(0, cut)) : '';
+    for (const r of list) {
+      const o = this.exp.get(r.exp);
+      if (!o || o === e) continue;
+      if ((base && String(o.code || '').toLowerCase() === base) || (baseName && norm(o.name) === baseName)) return r;
+    }
+    return null;
+  }
+  // sigle corte delle lingue di un set, per l'elenco dei risultati: "IT EN FR +3"
+  langLabel(expId) {
+    const e = this.exp.get(expId);
+    if (!e || !e.ls) return '';
+    const keys = [...e.ls].sort((a, b) => langRank(a) - langRank(b));
+    return keys.slice(0, 3).map(langTag).join(' ') + (keys.length > 3 ? ' +' + (keys.length - 3) : '');
   }
   displayNumber(rec) {
     if (!rec.num) return '';
     if (rec.num.includes('/')) return rec.num;
+    if (rec.tr) return rec.num + '/' + rec.tr;
     const e = this.exp.get(rec.exp);
     const t = e && /^\d+$/.test(rec.k) && /^\d+$/.test(e.totalKey || e.softTotal || '') ? e.totalKey || e.softTotal : '';
     return t ? rec.num + '/' + t : rec.num;
@@ -1952,19 +2150,34 @@ const CmCatalog = {
 
 /* ===================== immagini delle carte ===================== */
 const Images = {
-  mem: new Map(), pending: new Map(),
+  mem: new Map(), pending: new Map(), bigMem: new Map(), bigMiss: 0,
+  // CardTrader, quando non ha la figura di una carta, mette un segnaposto uguale per tutte
+  real: (rec) => !!rec && !!rec.img && !rec.img.includes('/fallbacks/'),
+  // la carta da cui prendere la figura: lei stessa, oppure la stessa carta nel set principale
+  // quando il suo sotto-set (reverse, master ball…) su CardTrader ha solo il segnaposto
+  srcOf(rec) {
+    if (!rec || !rec.img) return null;
+    if (this.real(rec)) return rec;
+    const c = state.catalog;
+    return (c && c.sibling(rec)) || null;
+  },
+  absUrl(img) {
+    let url = String(img || '');
+    if (url.startsWith('//')) url = 'https:' + url;
+    else if (url.startsWith('/')) url = 'https://www.cardtrader.com' + url;
+    return /^https:\/\//.test(url) ? url : '';
+  },
+  ext(url) { const m = url.split('?')[0].match(/\.(jpe?g|png|webp|gif)$/i); return m ? m[1].toLowerCase() : 'jpg'; },
   get(rec) {
-    if (!rec || !rec.img) return Promise.resolve(null);
+    const src = this.srcOf(rec);
+    if (!src) return Promise.resolve(null);
     if (this.mem.has(rec.id)) return Promise.resolve(this.mem.get(rec.id));
     if (this.pending.has(rec.id)) return this.pending.get(rec.id);
     const p = (async () => {
-      let url = rec.img;
-      if (url.startsWith('//')) url = 'https:' + url;
-      else if (url.startsWith('/')) url = 'https://www.cardtrader.com' + url;
-      if (!/^https:\/\//.test(url)) return null;
-      const m = url.split('?')[0].match(/\.(jpe?g|png|webp|gif)$/i);
+      const url = this.absUrl(src.img);
+      if (!url) return null;
       try {
-        const u = await state.backend.imageUrl(url, rec.id + '.' + (m ? m[1].toLowerCase() : 'jpg'));
+        const u = await state.backend.imageUrl(url, src.id + '.' + this.ext(url));
         if (u) {
           this.mem.set(rec.id, u);
           if (this.mem.size > 400) { const [k, old] = this.mem.entries().next().value; URL.revokeObjectURL(old); this.mem.delete(k); }
@@ -1974,6 +2187,23 @@ const Images = {
     })();
     this.pending.set(rec.id, p);
     return p;
+  },
+  // La stessa figura più grande, per confrontarla con la carta vera. Il catalogo riporta la miniatura
+  // ("preview_…"); il sito tiene accanto la versione grande ("show_…"). null se non c'è.
+  async big(rec) {
+    const src = this.srcOf(rec);
+    if (!src || this.bigMiss >= 3) return null;
+    if (this.bigMem.has(src.id)) return this.bigMem.get(src.id);
+    const url = this.absUrl(src.img), cut = url.lastIndexOf('/') + 1;
+    if (!url || !url.slice(cut).startsWith('preview_')) return null;
+    try {
+      const u = await state.backend.imageUrl(url.slice(0, cut) + 'show_' + url.slice(cut + 8), 'g' + src.id + '.' + this.ext(url));
+      if (!u) { this.bigMiss++; return null; }
+      this.bigMiss = 0;
+      this.bigMem.set(src.id, u);
+      if (this.bigMem.size > 60) { const [k, old] = this.bigMem.entries().next().value; URL.revokeObjectURL(old); this.bigMem.delete(k); }
+      return u;
+    } catch { this.bigMiss++; return null; }
   },
 };
 
@@ -2000,7 +2230,7 @@ async function loadConfig() {
   state.token = typeof c.token === 'string' ? c.token : '';
   // percentuali mai cambiate a mano su questo PC: valgono quelle di partenza aggiornate
   state.settings = c.settings && c.settings.updatedAt ? mergeSettings(DEFAULT_SETTINGS, c.settings) : clone(DEFAULT_SETTINGS);
-  state.ui = { gameId: (c.ui && c.ui.gameId) || null, lang: (c.ui && c.ui.lang) || {}, mode: c.ui && c.ui.mode === 'vendita' ? 'vendita' : 'valutazione' };
+  state.ui = { gameId: (c.ui && c.ui.gameId) || null, lang: (c.ui && c.ui.lang) || {}, flang: (c.ui && c.ui.flang) || {}, mode: c.ui && c.ui.mode === 'vendita' ? 'vendita' : 'valutazione' };
   state.lot = c.lot && Array.isArray(c.lot.items) ? { customer: String(c.lot.customer || ''), note: String(c.lot.note || ''), items: c.lot.items } : { customer: '', note: '', items: [] };
 }
 function writeConfig() {
@@ -2144,7 +2374,6 @@ const Phone = {
     const gid = cat.game.id;
     try {
       const b = state.backend, col = Sync.phoneDoc.collection('g' + gid);
-      const mark = (await b.readJson(cat.dir() + '/telefono.json')) || {};
       let latest = 0;
       for (const t of Object.values(cat.done)) if (t > latest) latest = t;
       const catSig = cat.records.length + ':' + Object.keys(cat.done).length + ':' + latest;
@@ -2160,15 +2389,30 @@ const Phone = {
         cur.push(row); size += len;
       }
       if (cur.length) chunks.push(cur);
-      let wrote = false, catalogAt = mark.catalogAt || 0, pricesAt = mark.pricesAt || 0, pricesDay = mark.pricesDay || '';
-      if (mark.catSig !== catSig || mark.chunks !== chunks.length) {
+      // lingue di ogni set, in forma compatta: elenchi distinti + posizione dell'elenco per ogni set
+      const lsets = [], lpos = new Map(), lmap = {};
+      for (const e of exps) {
+        const l = cat.langsByExp[e.id];
+        if (!l || !l.length) continue;
+        const key = l.join(',');
+        if (!lpos.has(key)) { lpos.set(key, lsets.length); lsets.push(key); }
+        lmap[e.id] = lpos.get(key);
+      }
+      const el = JSON.stringify({ s: lsets, m: lmap });
+      // Fa fede quello che c'è nello spazio condiviso, non il ricordo di questo PC: con due PC i blocchi presenti
+      // possono essere dell'altro, e prezzi o elenco dei set scritti sopra blocchi non propri finirebbero sulle carte sbagliate.
+      const snap0 = await col.doc('meta').get();
+      const live = snap0.exists ? snap0.data() || {} : null;
+      const mine = !!live && live.sig === catSig && live.chunks === chunks.length;
+      let wrote = false, catalogAt = mine ? live.catalogAt || 0 : 0, pricesAt = mine ? live.pricesAt || 0 : 0, pricesDay = mine ? live.pricesDay || '' : '';
+      if (!mine) {
         for (let i = 0; i < chunks.length; i++) {
           await col.doc('c' + i).set({ j: JSON.stringify(chunks[i]) });
           await sleep(120);
         }
-        for (let i = chunks.length; i < (mark.chunks || 0); i++) { await col.doc('c' + i).delete(); await col.doc('p' + i).delete(); }
+        for (let i = chunks.length; i < ((live && live.chunks) || 0); i++) { await col.doc('c' + i).delete(); await col.doc('p' + i).delete(); }
         catalogAt = Date.now(); pricesDay = ''; wrote = true;
-      }
+      } else if (live.el !== el) wrote = true;
       const cmGame = cmGameFor(cat.game);
       if (cmGame) {
         const g = await Guide.get(cmGame);
@@ -2184,14 +2428,13 @@ const Phone = {
       }
       if (wrote) {
         const info = { id: gid, name: cat.game.name, display_name: cat.game.display_name, count: cat.records.length, chunks: chunks.length, catalogAt, pricesAt, pricesDay };
-        await col.doc('meta').set(Object.assign({ v: 1, exps: JSON.stringify(exps.map((e) => [e.id, e.name, e.code, e.totalKey || e.softTotal || ''])), langs: cat.gameLangs.map(String) }, info));
+        await col.doc('meta').set(Object.assign({ v: 1, sig: catSig, exps: JSON.stringify(exps.map((e) => [e.id, e.name, e.code, e.totalKey || e.softTotal || ''])), langs: cat.gameLangs.map(String), el }, info));
         const snap = await Sync.phoneDoc.get();
         const idx = snap.exists ? clone(snap.data()) : {};
         idx.games = idx.games || {};
         idx.games['g' + gid] = info; idx.updatedAt = Date.now();
         await Sync.phoneDoc.set(idx);
-        Object.assign(mark, { catSig, chunks: chunks.length, catalogAt, pricesAt, pricesDay });
-        await b.writeJson(cat.dir() + '/telefono.json', mark);
+        await b.writeJson(cat.dir() + '/telefono.json', { catSig, chunks: chunks.length, catalogAt, pricesAt, pricesDay });
         log('Telefono: ' + cat.game.display_name + ' caricato (' + chunks.length + ' blocchi, prezzi del ' + (pricesDay || 'n.d.') + ').');
       }
       this.last[gid] = { pricesDay, catalogAt, count: cat.records.length };
@@ -2275,6 +2518,7 @@ let catTick = 0;
 function notifyCatalog(throttled) {
   if (throttled) { const now = Date.now(); if (now - catTick < 450) return; catTick = now; }
   renderCatalogStatus();
+  renderLangBar();
   if (state.query.trim() && (!throttled || !state.results.total)) runSearch();
   if (state.view === 'impostazioni') renderDataInfo();
 }
@@ -2298,14 +2542,49 @@ function renderCatalogStatus() {
 let searchTimer = null;
 function onQueryInput() {
   state.query = $('#q').value;
+  state.langOnce = null;   // la lingua decisa da una scansione vale solo per quella ricerca
   clearTimeout(searchTimer);
   searchTimer = setTimeout(runSearch, 140);
+}
+// Lingua scelta prima di cercare ('' = tutte). Una scansione può decidere la lingua della sua sola ricerca (langOnce):
+// con «Tutte» quella letta dalla foto; con una lingua scelta ma senza risultati, tutte.
+function pickedLang() { const c = state.catalog; return (c && state.ui.flang[c.game.id]) || ''; }
+const searchLang = () => (state.langOnce != null ? state.langOnce : pickedLang());
+function setPickedLang(code) {
+  const c = state.catalog;
+  if (!c) return;
+  state.ui.flang[c.game.id] = code || '';
+  state.langOnce = null;
+  saveConfig();
+  renderLangBar();
+  runSearch();
+}
+function renderLangBar() {
+  const box = $('#lang-bar'), c = state.catalog;
+  if (!box) return;
+  if (!c) { fill(box); box._sig = ''; return; }
+  const all = c.langChoices(), cur = langKey(pickedLang());
+  // ridisegnata solo se cambia qualcosa: durante lo scaricamento del catalogo il menu «Altre…» non deve chiudersi da solo
+  const sig = c.game.id + '#' + all.join('|') + '#' + cur;
+  if (box._sig === sig && box.firstChild) return;
+  box._sig = sig;
+  const top = all.slice(0, LANG_TOP), rest = all.slice(LANG_TOP);
+  const chip = (text, code) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(langKey(code) === cur), text, onclick: () => setPickedLang(code) });
+  const kids = [chip('Tutte', ''), top.map((l) => chip(langName(l), l))];
+  if (rest.length) {
+    const inRest = rest.find((l) => langKey(l) === cur) || '';
+    const sel = h('select', { class: 'chipsel' + (inRest ? ' on' : ''), 'aria-label': 'Altre lingue', onchange: (e) => setPickedLang(e.target.value) },
+      h('option', { value: '', text: 'Altre…' }), rest.map((l) => h('option', { value: l, text: langName(l) })));
+    kids.push(sel);
+    fill(box, kids);
+    sel.value = inRest;
+  } else fill(box, kids);
 }
 function runSearch() {
   const c = state.catalog, q = state.query.trim();
   state.picked = false;
-  if (!c || q.length < 2) { state.pq = null; state.results = { total: 0, list: [] }; }
-  else { const r = searchQuery([c.records, c.cmRecords], c.exp, q, 80); state.pq = r.pq; state.results = { total: r.total, list: r.list }; }
+  if (!c || q.length < 2) { state.pq = null; state.results = { total: 0, list: [], unsure: 0 }; }
+  else { const r = searchQuery([c.records, c.cmRecords], c.exp, q, 80, searchLang()); state.pq = r.pq; state.results = { total: r.total, list: r.list, unsure: r.unsure || 0 }; }
   renderResults();
 }
 
@@ -2318,26 +2597,70 @@ const thumbObserver = 'IntersectionObserver' in window ? new IntersectionObserve
   }
 }, { rootMargin: '200px' }) : null;
 
+function showPeek(btn, src) {
+  const el = $('#peek');
+  if (!el || !src || narrow()) return;
+  const r = btn.getBoundingClientRect(), w = 240, hh = Math.round((w * 88) / 63);
+  let x = r.right + 12;
+  if (x + w > window.innerWidth - 8) x = Math.max(8, r.left - w - 12);
+  el.src = src;
+  el.style.left = x + 'px';
+  el.style.top = Math.max(8, Math.min(r.top + r.height / 2 - hh / 2, window.innerHeight - hh - 8)) + 'px';
+  el.hidden = false;
+}
+function hidePeek() { const el = $('#peek'); if (el) el.hidden = true; }
+
 function renderResults() {
   const ul = $('#results'), c = state.catalog, hint = $('#q-hint');
   const { total, list } = state.results;
+  const unsure = state.results.unsure || 0;
   const q = state.query.trim();
-  if (q.length < 2) hint.textContent = 'Esempi: «Pikachu 042/128», «020/030», «OP01-003». Puoi aggiungere il nome o la sigla del set.';
-  else if (!total) hint.textContent = c && c.building ? 'Nessuna carta trovata finora: il catalogo è ancora in scaricamento.' : state.pq && state.pq.numKey && state.pq.words.length ? 'Nessuna carta trovata. Prova con il solo nome: la ricerca per nome guarda anche nel catalogo Cardmarket.' : 'Nessuna carta trovata. Controlla il numero o prova con meno parole.';
-  else if (total > list.length) hint.textContent = total.toLocaleString('it-IT') + ' carte trovate, mostro le prime ' + list.length + '. Aggiungi il nome o il totale del set (es. 042/128) per restringere.';
-  else hint.textContent = total === 1 ? '1 carta trovata.' : total + ' carte trovate.';
+  const lg = searchLang(), sel = pickedLang();
+  const where = lg ? ' nei set in ' + langSay(lg) : '';
+  hidePeek();
+  const kids = [];
+  if (q.length < 2) kids.push('Esempi: «Pikachu 042/128», «020/030», «OP01-003». Puoi aggiungere il nome o la sigla del set.' + (sel ? ' Cerco solo' + where + '.' : ''));
+  else if (!total) {
+    if (c && c.building) kids.push('Nessuna carta trovata finora: il catalogo è ancora in scaricamento.');
+    else if (lg && c) {
+      // forse la carta è di un'altra lingua: dico quante se ne trovano senza il filtro
+      const other = searchQuery([c.records, c.cmRecords], c.exp, q, 1, '').total;
+      kids.push('Nessuna carta trovata' + where + '.' + (other ? '' : ' Controlla il numero o prova con meno parole.'));
+      if (other) kids.push(' ', h('button', { class: 'btn tiny', type: 'button', text: 'Cerca in tutte le lingue (' + other.toLocaleString('it-IT') + ')', onclick: () => { state.langOnce = ''; runSearch(); } }));
+    } else kids.push(state.pq && state.pq.numKey && state.pq.words.length ? 'Nessuna carta trovata. Prova con il solo nome: la ricerca per nome guarda anche nel catalogo Cardmarket.' : 'Nessuna carta trovata. Controlla il numero o prova con meno parole.');
+  } else {
+    let text = sel && state.langOnce === '' ? 'Niente nei set in ' + langSay(sel) + ': queste sono di tutte le lingue. ' : '';
+    if (total > list.length) text += total.toLocaleString('it-IT') + ' carte trovate' + where + ', mostro le prime ' + list.length + '. Aggiungi il nome o il totale del set (es. 042/128) per restringere.';
+    else text += (total === 1 ? '1 carta trovata' : total + ' carte trovate') + where + (lg && !sel ? ' (lingua letta dalla foto)' : '') + '.';
+    if (lg && unsure) text += ' ' + (unsure === total ? 'Sono' : unsure === 1 ? 'Una è' : unsure.toLocaleString('it-IT') + ' sono') + ' di set senza lingua indicata.';
+    // senza lingua scelta, stesso numero in set di lingue diverse: meglio dirla prima
+    if (!lg && !sel && total > 1 && new Set(list.map((r) => c.langLabel(r.exp)).filter(Boolean)).size > 1) text += ' Scegli la lingua della carta qui sopra per restringere.';
+    kids.push(text);
+  }
+  fill(hint, kids);
   fill(ul);
+  // sul telefono le figure non si possono caricare: al loro posto un collegamento alla foto su CardTrader
+  const noPics = !!state.backend && state.backend.kind === 'remote';
   for (const rec of list) {
     const e = c.exp.get(rec.exp);
-    const img = h('img', { class: 'thumb', alt: '' });
-    img._rec = rec;
-    if (Images.mem.has(rec.id)) img.src = Images.mem.get(rec.id); else if (thumbObserver && rec.img) thumbObserver.observe(img);
-    ul.append(h('li', null, h('button', {
-      class: 'res', type: 'button', 'data-id': rec.id, 'aria-current': state.card && state.card.rec.id === rec.id ? 'true' : null, onclick: () => openCard(rec),
+    const img = noPics ? null : h('img', { class: 'thumb', alt: '' });
+    if (img) {
+      img._rec = rec;
+      if (Images.mem.has(rec.id)) img.src = Images.mem.get(rec.id); else if (thumbObserver && rec.img) thumbObserver.observe(img);
+    }
+    const tag = lg ? '' : c.langLabel(rec.exp);
+    const btn = h('button', {
+      class: 'res' + (noPics ? ' noimg' : ''), type: 'button', 'data-id': rec.id, 'aria-current': state.card && state.card.rec.id === rec.id ? 'true' : null, onclick: () => openCard(rec),
+      // passando sopra una carta trovata la figura si vede in grande, senza aprirla (quella aperta è già grande nella scheda)
+      onmouseenter: () => { if (img && img.getAttribute('src') && btn.getAttribute('aria-current') !== 'true') showPeek(btn, img.src); }, onmouseleave: hidePeek,
     },
     img,
-    h('span', null, h('span', { class: 't', text: rec.name + (rec.ver ? ' · ' + rec.ver : '') }), h('br'), h('span', { class: 's', text: [e && e.name, rec.rar, rec.src === 'cm' ? 'solo Cardmarket' : null].filter(Boolean).join(' · ') })),
-    h('span', { class: 'nchip', text: c.displayNumber(rec) || (rec.src === 'cm' ? 'CM' : '—') }))));
+    h('span', null, h('span', { class: 't', text: rec.name + (rec.ver ? ' · ' + rec.ver : '') }), h('br'),
+      h('span', { class: 's', text: [e && e.name, rec.rar, rec.src === 'cm' ? 'solo Cardmarket' : null].filter(Boolean).join(' · ') }),
+      tag ? h('span', { class: 'ltag', title: 'Lingue in cui esiste questo set', text: tag }) : null),
+    h('span', { class: 'nchip', text: c.displayNumber(rec) || (rec.src === 'cm' ? 'CM' : '—') }));
+    ul.append(h('li', null, btn,
+      noPics && rec.src !== 'cm' ? h('a', { class: 'fotolink', href: 'https://www.cardtrader.com/cards/' + encodeURIComponent(rec.id), target: '_blank', rel: 'noopener', 'aria-label': 'Foto di ' + rec.name + ' su CardTrader', text: 'Foto' }) : null));
   }
   syncPicked();
 }
@@ -2359,10 +2682,11 @@ async function openCard(rec) {
   const c = state.catalog;
   const cmOnly = rec.src === 'cm';
   const noCt = cmOnly || state.backend.kind === 'remote'; // niente offerte CardTrader in tempo reale
-  const langs = (noCt ? (c.gameLangs.length ? c.gameLangs : DEFAULT_LANGS) : c.langsFor(rec)).map((l) => String(l));
-  const pref = state.ui.lang[c.game.id];
-  const lang = langs.includes(pref) ? pref : langs.includes('it') ? 'it' : langs[0];
-  const card = { rec, cmOnly, noCt, langs, lang, variant: {}, vkeys: [], scope: state.settings.scope, listings: noCt ? [] : null, guide: undefined, guideErr: '', guideAt: null, cmManual: null, sellManual: null, err: '', loading: !noCt, img: Images.mem.get(rec.id) || null, offerGen: 0, offersOpen: false, ev: null };
+  const langs = c.langsFor(rec).map((l) => String(l));
+  // la lingua scelta prima di cercare è quella della carta; altrimenti l'ultima usata nella scheda
+  const inSet = (code) => (code ? langs.find((l) => langKey(l) === langKey(code)) : undefined);
+  const lang = inSet(searchLang()) || inSet(state.ui.lang[c.game.id]) || inSet('it') || langs[0];
+  const card = { rec, cmOnly, noCt, langs, lang, variant: {}, vkeys: [], scope: state.settings.scope, listings: noCt ? [] : null, guide: undefined, guideErr: '', guideAt: null, cmManual: null, sellManual: null, err: '', loading: !noCt, img: Images.mem.get(rec.id) || null, big: null, offerGen: 0, offersOpen: false, ev: null };
   state.card = card;
   if (state.pq && state.pq.totalKey) c.learn(rec.exp, state.pq.totalKey);
   for (const b of document.querySelectorAll('#results .res')) b.toggleAttribute('aria-current', false);
@@ -2372,7 +2696,14 @@ async function openCard(rec) {
   syncPicked();
   renderDetail();
   if (narrow()) $('#detail').closest('.panel').scrollIntoView({ block: 'start', behavior: 'smooth' });
-  Images.get(rec).then((u) => { if (state.card === card && u) { card.img = u; const el = $('#card-img'); if (el) { el.src = u; el.classList.remove('ph'); } } });
+  const showPic = (u) => {
+    const el = $('#card-img');
+    if (el) { el.src = u; el.classList.remove('ph'); }
+    if (!$('#zoom').hidden) $('#zoom-img').src = u;
+  };
+  // prima la miniatura, poi la versione grande quando arriva
+  Images.get(rec).then((u) => { if (state.card === card && u) { card.img = u; if (!card.big) showPic(u); } });
+  Images.big(rec).then((u) => { if (state.card === card && u) { card.big = u; showPic(u); } });
   loadGuide(card);
   await loadOffers(card);
 }
@@ -2429,6 +2760,15 @@ async function loadOffers(card) {
   renderDetail();
 }
 
+function openZoom(card) {
+  const src = card.big || card.img;
+  if (!src) return;
+  $('#zoom-img').src = src;
+  $('#zoom').hidden = false;
+  $('#zoom-close').focus();
+}
+function closeZoom() { const z = $('#zoom'); if (!z.hidden) { z.hidden = true; const b = document.querySelector('.imgbtn'); if (b) b.focus(); } }
+
 function emptyDetail() {
   const tryIt = (q) => h('button', { class: 'chip', type: 'button', text: q, onclick: () => { $('#q').value = q; state.query = q; runSearch(); $('#q').focus(); } });
   return h('div', { class: 'empty' },
@@ -2451,14 +2791,17 @@ function renderDetail() {
   const kids = [];
 
   // intestazione
-  const img = h('img', { class: 'cardimg' + (card.img ? '' : ' ph'), id: 'card-img', alt: '' });
-  if (card.img) img.src = card.img;
+  const noPics = state.backend.kind === 'remote';   // sul telefono le figure non si possono caricare
+  const pic = card.big || card.img;
+  const img = h('img', { class: 'cardimg' + (pic ? '' : ' ph'), id: 'card-img', alt: '' });
+  if (pic) img.src = pic;
+  const picBtn = noPics ? null : h('button', { class: 'imgbtn', type: 'button', title: 'Ingrandisci', 'aria-label': "Ingrandisci l'immagine della carta", onclick: () => openZoom(card) }, img);
   const cmUrl = cardmarketUrl(cmGame, rec.cm[0], rec, { lang: card.lang, scope: card.scope });
-  kids.push(h('div', { class: 'cardhead' }, img, h('div', { class: 'cardmeta' },
+  kids.push(h('div', { class: 'cardhead' + (noPics ? ' noimg' : '') }, picBtn, h('div', { class: 'cardmeta' },
     h('h3', { text: rec.name + (rec.ver ? ' · ' + rec.ver : '') }),
     h('div', { class: 'set', text: [exp && exp.name, exp && exp.code ? '(' + exp.code + ')' : ''].filter(Boolean).join(' ') }),
     h('div', { class: 'row' }, card.cmOnly ? h('span', { class: 'pill warn', text: 'solo su Cardmarket' }) : h('span', { class: 'nchip', text: 'N° ' + (cat.displayNumber(rec) || '—') }), rec.rar ? h('span', { class: 'pill', text: rec.rar }) : null,
-      card.cmOnly ? null : h('a', { class: 'btn tiny', href: 'https://www.cardtrader.com/cards/' + encodeURIComponent(rec.id), target: '_blank', rel: 'noopener', text: 'Apri su CardTrader' }),
+      card.cmOnly ? null : h('a', { class: 'btn tiny', href: 'https://www.cardtrader.com/cards/' + encodeURIComponent(rec.id), target: '_blank', rel: 'noopener', text: noPics ? 'Foto su CardTrader' : 'Apri su CardTrader' }),
       cmUrl ? h('a', { class: 'btn tiny', href: cmUrl, target: '_blank', rel: 'noopener', text: 'Apri su Cardmarket' }) : null))));
 
   // comandi
@@ -2481,7 +2824,8 @@ function renderDetail() {
   const special0 = Object.entries(card.variant).some(([k, v]) => v && /reverse|foil|holo/.test(k));
   const gv = guideValues(card.guide, special0);
   const hand = vend ? card.sellManual : card.cmManual;
-  const listVal = vend ? (ev ? ev.sellList : gv ? gv.trend || gv.avg7 || gv.avg30 || null : null) : gv && gv.low ? gv.low : null;
+  const listVal = vend ? (ev ? ev.sellList : gv ? gv.trend || gv.avg7 || gv.avg30 || null : null) : ev ? ev.cmMinList : gv && gv.low ? gv.low : null;
+  const guessed = !vend && hand == null && !!ev && ev.cmMinKind === 'market';
   const setHand = (v) => { if (vend) card.sellManual = v; else card.cmManual = v; renderDetail(); };
   const resLabel = { trend: 'tendenza di vendita Cardmarket', avg7: 'media vendite 7 giorni Cardmarket', avg30: 'media vendite 30 giorni Cardmarket', ct: 'offerta più bassa su CardTrader' }[s.resale] || 'tendenza di vendita Cardmarket';
   const linkUrl = vend ? cmUrl : cardmarketUrl(cmGame, rec.cm[0], rec, { lang: card.lang, cond: 'NM', scope: card.scope });
@@ -2489,9 +2833,9 @@ function renderDetail() {
   const startInput = h('input', { type: 'number', id: fieldId, min: 0, step: 0.01, value: hand != null ? hand : listVal != null ? listVal : '', placeholder: card.guide === undefined ? 'carico…' : 'non disponibile',
     onchange: (e) => { const v = Math.round((Number(e.target.value) || 0) * 100) / 100; setHand(v > 0 && v !== listVal ? v : null); } });
   const hintText = hand != null ? (vend ? 'Stai usando il prezzo che hai scritto tu.' : 'Stai usando il minimo che hai letto su Cardmarket.')
-    : listVal != null ? (vend ? (s.resale === 'ct' ? 'Offerta più bassa su CardTrader in questa lingua. Puoi correggerla.' : 'Listino di oggi: ' + resLabel + ', tutte le lingue. Puoi correggerlo.') : 'Listino di oggi: il più basso in Europa, senza distinzione di lingua o condizione. Puoi correggerlo.')
+    : listVal != null ? (vend ? (s.resale === 'ct' ? 'Offerta più bassa su CardTrader in questa lingua. Puoi correggerla.' : 'Listino di oggi: ' + resLabel + ', tutte le lingue. Puoi correggerlo.') : guessed ? 'Stima: il minimo del listino di oggi (' + money(ev.cmLow, ev.cur) + ') è meno della metà del prezzo di mercato (' + money(ev.market, ev.cur) + '), quindi di solito è una copia rovinata. Parto dal ' + ev.marketPct + '% del mercato. Per il minimo esatto guardalo su Cardmarket e scrivilo qui.' : 'Listino di oggi: il più basso in Europa, senza distinzione di lingua o condizione. Puoi correggerlo.')
       : card.guide === undefined ? 'Scarico il listino Cardmarket…' : vend ? 'Il listino di oggi non ha un prezzo di vendita per questa carta: scrivilo qui.' : 'Il listino di oggi non ha il minimo di questa carta: leggilo sul sito e scrivilo qui.';
-  const startRow = h('div', { class: 'field minrow' }, h('label', { for: fieldId, text: (vend ? 'Prezzo reale di mercato' : 'Minimo Cardmarket') + (hand != null ? ' (scritto a mano)' : '') }),
+  const startRow = h('div', { class: 'field minrow' }, h('label', { for: fieldId, text: (vend ? 'Prezzo reale di mercato' : 'Minimo Cardmarket') + (hand != null ? ' (scritto a mano)' : guessed ? ' (stimato)' : '') }),
     h('div', { class: 'row' }, startInput,
       hand != null ? h('button', { class: 'btn tiny', type: 'button', text: 'Torna al listino', onclick: () => setHand(null) }) : null,
       linkUrl && rec.cm.length ? h('a', { class: 'btn tiny', href: linkUrl, target: '_blank', rel: 'noopener', text: vend ? 'Vedi le offerte su Cardmarket' : card.scope === 'itpro' ? 'Vedi il minimo dei prof. italiani' : card.scope === 'pro' ? 'Vedi il minimo dei professionisti' : 'Vedi il minimo su Cardmarket' }) : null),
@@ -2512,8 +2856,9 @@ function renderDetail() {
     const body = h('tbody', null, ev.rows.map((r) => {
       const cd = COND_BY_ID[r.cond];
       let src;
-      if (r.kind === 'cm') src = [h('span', { class: 'tag cm', text: 'minimo' }), ' ', h('span', { class: 'src', text: 'Cardmarket' + (r.manual ? ' · a mano' : '') })];
-      else if (r.kind === 'cmest') src = h('span', { class: 'src', text: r.pct + '% del minimo' });
+      if (r.kind === 'cm' && r.guess) src = [h('span', { class: 'tag est', text: 'stima' }), ' ', h('span', { class: 'src', text: ev.marketPct + '% del mercato' })];
+      else if (r.kind === 'cm') src = [h('span', { class: 'tag cm', text: 'minimo' }), ' ', h('span', { class: 'src', text: 'Cardmarket' + (r.manual ? ' · a mano' : '') })];
+      else if (r.kind === 'cmest') src = h('span', { class: 'src', text: r.pct + (r.guess ? '% della stima' : '% del minimo') });
       else if (r.kind === 'real' || r.kind === 'wide') {
         src = [h('span', { class: 'tag ' + r.kind, text: r.kind === 'real' ? 'reale' : 'allargato' }), ' ',
           h('span', { class: 'src', title: 'Offerta più bassa: ' + money(r.min, ev.cur), text: 'CardTrader' + (r.scopeUsed === 'all' ? '' : ' · ' + SCOPE_TEXT[r.scopeUsed]) })];
@@ -2692,45 +3037,86 @@ async function setupScanner() {
   btn.hidden = false;
 }
 const SCAN_PROMPT = 'The photo shows one trading card (Pokémon, One Piece, Dragon Ball, Magic, Yu-Gi-Oh!, Lorcana or similar). Read only what is printed on it. '
-  + 'Reply with only a JSON object with these string fields: "name" (the card name exactly as printed), "name_en" (the English name of the same card if you are sure of it, else ""), '
+  + 'Reply with only a JSON object with these string fields: "name" (the card name exactly as printed), '
+  + '"name_en" (the official English name of the same card; for a card printed in Japanese, Chinese, Korean or another non-English language give the English name whenever you know it, else ""), '
   + '"number" (the collector number exactly as printed, for example "042/128", "OP01-003", "SWSH123" or "TG12/TG30"), '
-  + '"language" (language of the card text, one of: it, en, fr, de, es, pt, jp, kr, zh; "" if unsure). Use "" for anything you cannot read clearly. Never guess the number. '
-  + 'Example: {"name":"Pikachu","name_en":"Pikachu","number":"042/128","language":"it"}';
+  + '"set_code" (the short set code printed next to the collector number or the set symbol, for example "sv2a", "SV8a", "MEW", "PAL", "CSV8C" or "s12a"; "" if none is printed), '
+  + '"language" (language of the card text, one of: it, en, fr, de, es, pt, nl, ru, pl, sv, jp, kr, zh-CN for Simplified Chinese, zh-TW for Traditional Chinese, id, th; "" if unsure). '
+  + 'Use "" for anything you cannot read clearly. Never guess the number. '
+  + 'Example: {"name":"ピカチュウ","name_en":"Pikachu","number":"025/165","set_code":"sv2a","language":"jp"}';
+const SCAN_LANG_EN = { it: 'Italian', en: 'English', fr: 'French', de: 'German', es: 'Spanish', pt: 'Portuguese', nl: 'Dutch', ru: 'Russian', pl: 'Polish', sv: 'Swedish', jp: 'Japanese', kr: 'Korean', 'zh-cn': 'Simplified Chinese', 'zh-tw': 'Traditional Chinese', id: 'Indonesian', th: 'Thai' };
+// Avviso sotto la ricerca: testo, tono (niente = in corso, con la rotellina) e un eventuale pulsante.
+function scanSay(text, cls, action) {
+  const msg = $('#scan-msg');
+  msg.hidden = !text;
+  msg.className = 'note' + (cls && cls !== 'ok' ? ' ' + cls : '');
+  fill(msg, cls ? null : h('span', { class: 'spin' }), text ? (cls ? '' : ' ') + text : '', action ? [h('br'), action] : null);
+}
+// Dalle cose lette sulla foto alle ricerche da provare, dalla più precisa alla più larga.
+function scanTries({ names, number, setCode }) {
+  const tries = [];
+  for (const n of names) if (number && setCode) tries.push(n + ' ' + setCode + ' ' + number);
+  for (const n of names) if (number) tries.push(n + ' ' + number);
+  if (number && setCode) tries.push(setCode + ' ' + number);
+  if (number) tries.push(number);
+  for (const n of names) if (setCode) tries.push(n + ' ' + setCode);
+  for (const n of names) tries.push(n);
+  return [...new Set(tries)];
+}
+function scanSearch(c, tries, lang) {
+  for (const q of tries) {
+    const hit = searchQuery([c.records, c.cmRecords], c.exp, q, 80, lang);
+    if (hit.total) return { q, hit };
+  }
+  return null;
+}
 async function scanCard(file) {
-  const msg = $('#scan-msg'), btn = $('#scan-btn');
+  const btn = $('#scan-btn');
   if (scanLocalOn) return scanLocal(file);
   if (!scanAsk || !state.catalog) return;
-  const say = (text, cls) => { msg.hidden = !text; msg.className = 'note' + (cls ? ' ' + cls : ''); fill(msg, cls ? null : h('span', { class: 'spin' }), text ? (cls ? '' : ' ') + text : ''); };
+  const say = scanSay;
   btn.disabled = true;
   say('Leggo la carta dalla foto…');
   try {
-    const r = (await scanAsk.json(SCAN_PROMPT, { images: [file], modelTier: 'quick' })) || {};
-    const str = (v) => (typeof v === 'string' ? v.trim().slice(0, 80) : '');
-    const name = str(r.name), nameEn = str(r.name_en), number = str(r.number), lang = str(r.language).toLowerCase();
-    if (!name && !nameEn && !number) { say('Non ho letto né nome né numero: riprova con una foto più nitida e senza riflessi.', 'warn'); return; }
     const c = state.catalog;
-    // dalla ricerca più precisa alla più larga: nome + numero, solo numero, solo nome
-    const tries = [];
-    for (const n of [nameEn, name]) if (n && number) tries.push(n + ' ' + number);
-    if (number) tries.push(number);
-    for (const n of [nameEn, name]) if (n) tries.push(n);
-    let used = '', res = { total: 0, list: [] };
-    for (const q of [...new Set(tries)]) {
-      const hit = searchQuery([c.records, c.cmRecords], c.exp, q, 80);
-      if (hit.total) { used = q; res = hit; break; }
-    }
+    const sel = pickedLang(), selKey = langKey(sel);
+    // la lingua scelta prima di scansionare aiuta anche la lettura
+    const prompt = SCAN_PROMPT + (SCAN_LANG_EN[selKey] ? ' The person scanning says the card is printed in ' + SCAN_LANG_EN[selKey] + '.' : '');
+    const r = (await scanAsk.json(prompt, { images: [file], modelTier: 'quick' })) || {};
+    if (state.catalog !== c) { say(''); return; }
+    const str = (v) => (typeof v === 'string' ? v.trim().slice(0, 80) : '');
+    const name = str(r.name), nameEn = str(r.name_en), number = str(r.number);
+    const setCode = str(r.set_code).replace(/[^A-Za-z0-9.-]/g, '').slice(0, 12);
+    if (!name && !nameEn && !number) { say('Non ho letto né nome né numero: riprova con una foto più nitida e senza riflessi.', 'warn'); return; }
+    // lingua letta sulla foto, se è una di quelle del gioco
+    const choices = c.langChoices();
+    let seen = langKey(str(r.language));
+    if (seen && !(seen === 'zh' || choices.some((l) => langKey(l) === seen))) seen = '';
+    const seenCode = choices.find((l) => langKey(l) === seen) || '';
+    const tries = scanTries({ names: [...new Set([nameEn, name].filter(Boolean))], number, setCode });
     const read = [nameEn || name, number].filter(Boolean).join(' · ');
-    if (!res.total) { $('#q').value = state.query = [nameEn || name, number].filter(Boolean).join(' '); runSearch(); say('Ho letto «' + read + '» ma non la trovo in catalogo. Controlla il gioco scelto o correggi la ricerca.', 'warn'); return; }
-    $('#q').value = state.query = used;
-    runSearch();
-    // la lingua letta dalla foto diventa quella proposta all'apertura della carta
-    const wanted = lang === 'ja' ? 'jp' : lang === 'ko' ? 'kr' : lang;
-    if (wanted) {
-      const match = c.langsFor(state.results.list[0]).map(String).find((l) => l.toLowerCase() === wanted || l.toLowerCase().startsWith(wanted + '-'));
-      if (match) state.ui.lang[c.game.id] = match;
+    // si cerca nella lingua scelta; con «Tutte», in quella letta dalla foto. Se lì non c'è niente, si allarga.
+    const first = sel || seen;
+    let lang = first, found = scanSearch(c, tries, lang);
+    if (!found && sel && seen && seen !== selKey) { lang = seen; found = scanSearch(c, tries, lang); }
+    if (!found && lang) { lang = ''; found = scanSearch(c, tries, lang); }
+    const setQuery = (q) => { $('#q').value = state.query = q; state.langOnce = lang === sel ? null : lang; runSearch(); };
+    if (!found) { setQuery([nameEn || name, number].filter(Boolean).join(' ')); say('Ho letto «' + read + '» ma non la trovo in catalogo. Controlla il gioco scelto o correggi la ricerca.', 'warn'); return; }
+    setQuery(found.q);
+    // senza lingua scelta, quella letta dalla foto è anche quella proposta all'apertura della carta
+    if (!sel && seenCode) state.ui.lang[c.game.id] = seenCode;
+    const top = state.results.list[0], topSet = top ? c.exp.get(top.exp) : null;
+    const pass = (code) => h('button', { class: 'btn tiny', type: 'button', text: 'Passa a ' + langSay(code), onclick: () => { scanSay(''); setPickedLang(code); } });
+    // la foto dice una lingua diversa da quella scelta: lo si dice, e non si apre niente da soli
+    if (sel && seen && seen !== selKey && seenCode) {
+      if (lang !== sel) say('Niente nei set in ' + langSay(sel) + ': la carta sembra in ' + langSay(seenCode) + (lang ? ', mostro quei set.' : '.'), 'warn', pass(seenCode));
+      else if (!(topSet && topSet.ls && langIn(topSet.ls, seen))) say('Ho letto «' + read + '». Attenzione: la carta sembra in ' + langSay(seenCode) + ', ma stai cercando nei set in ' + langSay(sel) + '.', 'warn', pass(seenCode));
+      else say('Ho letto «' + read + '». La carta sembra in ' + langSay(seenCode) + ', non in ' + langSay(sel) + ': il set è lo stesso, cambia il prezzo.', 'warn', pass(seenCode));
+      return;
     }
+    const lgNote = !sel && lang ? ' (' + langSay(seenCode || lang) + ')' : '';
     if (state.results.total === 1) { say(''); openCard(state.results.list[0]); }
-    else say('Ho letto «' + read + '»: ' + state.results.total + ' carte possibili, scegli quella giusta.', 'warn');
+    else say('Ho letto «' + read + '»' + lgNote + ': ' + state.results.total + ' carte possibili, scegli quella giusta.', 'warn');
   } catch (e) {
     const code = (e && e.code) || '';
     if (code === 'not_granted' || code === 'sampling_disabled' || code === 'images_unavailable' || code === 'not_declared' || code === 'capability_disabled') { btn.hidden = true; say('Lo scanner non è disponibile su questo dispositivo.', 'warn'); }
@@ -2830,10 +3216,10 @@ function catalogNames(c) {
   return c._names;
 }
 async function scanLocal(file) {
-  const msg = $('#scan-msg'), btn = $('#scan-btn');
+  const btn = $('#scan-btn');
   const c = state.catalog;
   if (!c) return;
-  const say = (text, cls) => { msg.hidden = !text; msg.className = 'note' + (cls ? ' ' + cls : ''); fill(msg, cls ? null : h('span', { class: 'spin' }), text ? (cls ? '' : ' ') + text : ''); };
+  const say = scanSay;
   btn.disabled = true;
   say(ocrReady ? 'Leggo la carta dalla foto…' : 'Preparo lo scanner: la prima volta ci vuole un po\'…');
   try {
@@ -2845,23 +3231,28 @@ async function scanLocal(file) {
     const long = Math.max(img.naturalWidth, img.naturalHeight) || 1;
     const read = async (cv) => { const out = await worker.recognize(cv); return (out && out.data && out.data.text) || ''; };
     // prima tutta la foto; se il numero non salta fuori, la metà bassa ingrandita (lì stanno i numeri, scritti piccoli)
+    const sel = pickedLang();
+    let lang = sel;
     let text = await read(photoPart(img, 0, 1, Math.min(1, 2200 / long)));
-    let found = matchScan(text, lists, c.exp, names);
+    let found = matchScan(text, lists, c.exp, names, lang);
     if (found.kind !== 'both' && found.kind !== 'number') {
       text += '\n' + await read(photoPart(img, 0.45, 1, Math.min(1.5, 3400 / long)));
-      found = matchScan(text, lists, c.exp, names);
+      found = matchScan(text, lists, c.exp, names, lang);
     }
+    // niente nella lingua scelta: si guarda in tutte
+    if (found.kind === 'none' && lang) { lang = ''; found = matchScan(text, lists, c.exp, names, lang); }
     state.scanText = text;
     if (state.catalog !== c) { say(''); return; }
     log('Scanner: numeri ' + (found.numbers.join(', ') || '—') + ' · nomi ' + (found.names.join(', ') || '—') + ' → ' + found.kind);
     if (found.kind === 'none') {
       const guess = found.numbers[0] || found.names[0] || '';
       if (!guess) { say('Non ho letto né nome né numero: riprova con la carta dritta, da vicino e senza riflessi.', 'warn'); return; }
-      $('#q').value = state.query = guess; runSearch();
+      $('#q').value = state.query = guess; state.langOnce = null; runSearch();
       say('Ho letto «' + guess + '» ma non la trovo in catalogo. Controlla il gioco scelto o correggi la ricerca.', 'warn');
       return;
     }
     $('#q').value = state.query = found.used;
+    state.langOnce = lang === sel ? null : lang;
     runSearch();
     const first = state.results.list[0];
     const read1 = [found.name && first ? first.name : '', found.num].filter(Boolean).join(' · ');
@@ -2934,6 +3325,7 @@ function fillSettingsForm() {
   const s = state.settings;
   $('#brand-sub').textContent = s.header;
   $('#s-cash').value = s.cashPct; $('#s-credit').value = s.creditPct; $('#s-round').value = String(s.roundStep);
+  $('#s-market').value = s.marketPct;
   $('#s-basis').value = s.basis; $('#s-resale').value = s.resale; $('#s-scope').value = s.scope; $('#s-rule').value = s.priceRule; $('#s-anchor').value = s.anchor === 'trend' ? 'auto' : s.anchor;
   $('#s-header').value = s.header; $('#s-footer').value = s.footer;
   fill($('#s-mult'), CONDS.map((c) => h('div', { class: 'field' }, h('label', { for: 's-mult-' + c.id, text: c.label + ' %' }),
@@ -3023,6 +3415,9 @@ function wireEvents() {
   $('#game-select').addEventListener('change', (e) => selectGame(Number(e.target.value)));
   for (const m of ['valutazione', 'vendita']) $('#mode-' + m).addEventListener('click', () => { state.ui.mode = m; saveConfig(); renderModes(); renderDetail(); });
   $('#q').addEventListener('input', onQueryInput);
+  $('#zoom').addEventListener('click', closeZoom);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeZoom(); });
+  document.addEventListener('scroll', hidePeek, true);
   $('#results-more').addEventListener('click', () => { state.picked = false; syncPicked(); $('#q').closest('.panel').scrollIntoView({ block: 'start', behavior: 'smooth' }); });
   $('#q').addEventListener('keydown', (e) => { if (e.key === 'Enter' && state.results.list[0]) { clearTimeout(searchTimer); openCard(state.results.list[0]); } });
   $('#lot-customer').addEventListener('input', (e) => { state.lot.customer = e.target.value; saveConfig(); });
@@ -3037,7 +3432,7 @@ function wireEvents() {
   $('#setup-go').addEventListener('click', () => { showView('impostazioni'); $('#ct-token').focus(); });
   $('#ct-save').addEventListener('click', saveToken);
   const num = (id, key, min, max) => $(id).addEventListener('change', (e) => { setSetting(key, Math.min(max, Math.max(min, Number(e.target.value) || 0))); e.target.value = state.settings[key]; afterSettings(); });
-  num('#s-cash', 'cashPct', 0, 100); num('#s-credit', 'creditPct', 0, 100);
+  num('#s-cash', 'cashPct', 0, 100); num('#s-credit', 'creditPct', 0, 100); num('#s-market', 'marketPct', 0, 100);
   $('#s-round').addEventListener('change', (e) => { setSetting('roundStep', Number(e.target.value) || 0.01); afterSettings(); });
   for (const [id, key] of [['#s-basis', 'basis'], ['#s-resale', 'resale'], ['#s-scope', 'scope'], ['#s-rule', 'priceRule'], ['#s-anchor', 'anchor']]) $(id).addEventListener('change', (e) => { setSetting(key, e.target.value); afterSettings(); });
   for (const [id, key] of [['#s-header', 'header'], ['#s-footer', 'footer']]) $(id).addEventListener('change', (e) => { setSetting(key, e.target.value.trim()); afterSettings(); });
@@ -3191,8 +3586,8 @@ async function selectGame(id, force) {
   state.ui.gameId = id; saveConfig();
   $('#game-select').value = String(id);
   const cat = new Catalog(game);
-  state.catalog = cat; state.card = null; state.results = { total: 0, list: [] };
-  renderCatalogStatus(); renderResults(); renderDetail();
+  state.catalog = cat; state.card = null; state.results = { total: 0, list: [], unsure: 0 }; state.langOnce = null;
+  renderCatalogStatus(); renderLangBar(); renderResults(); renderDetail();
   try { await cat.load(!!force); }
   catch (e) {
     if (cat !== state.catalog) return;
@@ -3259,7 +3654,7 @@ async function boot() {
 }
 
 // agganci per le prove automatiche
-window.__vc = { state, Phone, pxOf, pxToGuide, mergeSettings, DEFAULT_SETTINGS, parseQuery, numKey, searchRecords, prepRecord, scoreRecord, evaluate, normListing, lotTotals, demoRoute, cardmarketUrl, roundStep, usableListings, ocrNumbers, ocrNames, matchScan, searchQuery, norm };
+window.__vc = { state, Phone, pxOf, pxToGuide, mergeSettings, DEFAULT_SETTINGS, parseQuery, numKey, searchRecords, prepRecord, scoreRecord, evaluate, normListing, lotTotals, demoRoute, cardmarketUrl, roundStep, usableListings, ocrNumbers, ocrNames, matchScan, searchQuery, norm, Catalog, Images, langKey, hintLangs, scanTries, scanSearch, setPickedLang, searchLang, scanCard, Sync, setScanner: (ask) => { scanAsk = ask; $('#scan-btn').hidden = !ask; } };
 boot().catch((e) => { showGate(h('p', { class: 'note err', text: 'Avvio non riuscito: ' + ((e && e.message) || e) })); });
 
 </script>
