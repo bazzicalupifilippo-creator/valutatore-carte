@@ -528,7 +528,7 @@ main { padding-bottom: max(18px, env(safe-area-inset-bottom)); }
 
 <script type="module">
 /* ===================== strumenti di base ===================== */
-const VERSION = '1.12.0';
+const VERSION = '1.12.1';
 // true solo nella versione pubblicata fuori da Claude (app web installabile): lo imposta lo script di costruzione
 const STANDALONE = true;
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -793,6 +793,8 @@ function scoreRecord(rec, pq, exp) {
   }
   // "151c" scritto dopo la barra: se è la sigla del set, quelle carte vengono prima
   if (pq.hint) { if (exp && String(exp.code || '').toLowerCase() === pq.hint) score += 60; else if (rec.hay.includes(pq.hint)) score += 12; }
+  // gli errori di stampa sono carte a parte: dopo la carta normale con lo stesso numero
+  if (/misprint/i.test(rec.ver) || (exp && /misprint/i.test(exp.name))) score -= 3;
   // a parità, la carta del set principale viene prima della sua versione in un sotto-set (reverse, promo…)
   if (exp && exp.sub && (pq.totalKey || pq.numKey)) score -= 1;
   for (const w of pq.words) {
@@ -1658,7 +1660,7 @@ class StaticBackend {
       return 'ok';
     } catch { this.key = null; return 'bad'; }
   }
-  async cached(key, version, path, fresh) {
+  async cached(key, version, path, fresh, strict) {
     if (!fresh) {
       const c = await this.kvGet(key);
       if (c && c.v === version && typeof c.j === 'string') return c.j;
@@ -1668,8 +1670,9 @@ class StaticBackend {
       await this.kvSet(key, { v: version, j });
       return j;
     } catch (e) {
-      // senza rete va bene anche la copia di una versione precedente
-      const c = await this.kvGet(key);
+      // senza rete va bene anche la copia di una versione precedente, ma non per i blocchi di catalogo e prezzi (strict):
+      // vanno letti tutti nella stessa versione, altrimenti nomi dei set e prezzi finirebbero sulle carte sbagliate
+      const c = strict ? null : await this.kvGet(key);
       if (c && typeof c.j === 'string' && e.code === 'net') return c.j;
       throw e;
     }
@@ -1680,7 +1683,7 @@ class StaticBackend {
     return JSON.parse(await this.cached('g' + gameId + '/meta', String(g.catalogAt) + ':' + g.pricesDay, 'data/g' + gameId + '/meta.bin'));
   }
   async chunk(gameId, docId, version, fresh) {
-    return JSON.parse(await this.cached('g' + gameId + '/' + docId, version, 'data/g' + gameId + '/' + docId + '.bin', fresh));
+    return JSON.parse(await this.cached('g' + gameId + '/' + docId, version, 'data/g' + gameId + '/' + docId + '.bin', fresh, true));
   }
   async readJson(rel) { return (await this.kvGet('f:' + rel)) || null; }
   async writeJson(rel, obj) { await this.kvSet('f:' + rel, obj); }
@@ -1879,7 +1882,10 @@ class Catalog {
     notifyCatalog();
     for (let i = 0; i < (meta.chunks || 0); i++) {
       const rows = await R.chunk(this.game.id, 'c' + i, meta.catalogAt, fresh);
-      const px = meta.pricesDay ? await R.chunk(this.game.id, 'p' + i, meta.pricesDay, fresh) : null;
+      // I prezzi stanno in blocchi paralleli a quelli del catalogo, nello stesso ordine: una copia dei prezzi salvata
+      // sul dispositivo vale solo per QUEL catalogo. Se il catalogo cambia nello stesso giorno, i prezzi si riscaricano;
+      // se non arrivano, meglio nessun prezzo che il prezzo di un'altra carta.
+      const px = meta.pricesDay ? await R.chunk(this.game.id, 'p' + i, meta.pricesDay + '@' + (meta.catalogAt || ''), fresh).catch(() => null) : null;
       if (!this.alive) return;
       (rows || []).forEach((a, k) => {
         const e = exps[a[3]];
