@@ -161,6 +161,18 @@ main { flex: 1; min-height: 0; padding: 14px 16px 18px; }
 .controls > .cr { flex: 0 1 auto; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .seg { max-width: 100%; flex-wrap: wrap; }
 .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+/* filtri come su Cardmarket: chiusi mostrano solo il riassunto di quelli attivi */
+.filters { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; background: var(--surface); }
+.filters > summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; list-style: none; }
+.filters > summary::-webkit-details-marker { display: none; }
+.filters > summary::after { content: '▾'; margin-left: auto; color: var(--ink-2); }
+.filters[open] > summary::after { content: '▴'; }
+.filters #filters-sum { color: var(--ink-2); }
+.filters.on #filters-sum { color: var(--ink); font-weight: 600; }
+.fbody { display: flex; flex-direction: column; gap: 10px; padding: 10px 0 4px; }
+.fsels { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.fsel { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+table.vt tr.val.ref > td { background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .chip { min-height: 26px; padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); cursor: pointer; font-size: 13px; }
 .chip[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); font-weight: 600; }
 select.chipsel { width: auto; min-height: 26px; max-width: 100%; padding: 2px 6px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); cursor: pointer; font-size: 13px; }
@@ -352,6 +364,10 @@ main { padding-bottom: max(18px, env(safe-area-inset-bottom)); }
               <span class="lab" id="lang-lab">Lingua della carta</span>
               <div class="chips" id="lang-bar" role="group" aria-labelledby="lang-lab"></div>
             </div>
+            <details class="filters" id="filters">
+              <summary><span class="lab">Filtri</span> <span class="small" id="filters-sum">nessuno</span></summary>
+              <div class="fbody" id="filters-body"></div>
+            </details>
             <div class="field">
               <label for="q">Nome e numero, oppure solo il numero</label>
               <div class="qrow">
@@ -512,7 +528,7 @@ main { padding-bottom: max(18px, env(safe-area-inset-bottom)); }
 
 <script type="module">
 /* ===================== strumenti di base ===================== */
-const VERSION = '1.11.0';
+const VERSION = '1.12.0';
 // true solo nella versione pubblicata fuori da Claude (app web installabile): lo imposta lo script di costruzione
 const STANDALONE = true;
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -623,6 +639,44 @@ function hintLangs(name) {
   const out = [];
   for (const [re, l] of SET_LANG_HINTS) if (re.test(String(name || ''))) out.push(l);
   return out;
+}
+
+/* ===================== filtri come su Cardmarket, scelti prima di cercare ===================== */
+// Cardmarket non pubblica i prezzi filtrati: i filtri servono ad aprire il sito già filtrato, a dire per quale
+// condizione vale il minimo scritto a mano e, con le offerte CardTrader in tempo reale, a scegliere i venditori.
+const CMF_DEFAULT = { country: '', priv: false, pro: false, power: false, cond: '', ver: '', first: '', signed: '', altered: '' };
+function cmfClean(f) {
+  const o = Object.assign({}, CMF_DEFAULT);
+  if (!f || typeof f !== 'object') return o;
+  o.country = f.country === 'it' ? 'it' : '';
+  for (const k of ['priv', 'pro', 'power']) o[k] = f[k] === true;
+  o.cond = CONDS.some((c) => c.id === f.cond) ? f.cond : '';
+  o.ver = f.ver === 'normal' || f.ver === 'reverse' ? f.ver : '';
+  for (const k of ['first', 'signed', 'altered']) o[k] = f[k] === 'Y' || f[k] === 'N' ? f[k] : '';
+  return o;
+}
+// riassunto in una riga dei filtri attivi
+function cmfSummary(f) {
+  const out = [];
+  if (f.country === 'it') out.push('Italia');
+  const t = [f.priv && 'privati', f.pro && 'professionali', f.power && 'powerseller'].filter(Boolean);
+  if (t.length && t.length < 3) out.push(t.join(' + '));
+  if (f.cond) out.push('da ' + CONDS.find((c) => c.id === f.cond).label);
+  if (f.ver) out.push(f.ver === 'reverse' ? 'reverse' : 'normale / holo');
+  const yn = (v, yes, no) => { if (v === 'Y') out.push(yes); else if (v === 'N') out.push(no); };
+  yn(f.first, 'prima edizione', 'no prima edizione'); yn(f.signed, 'firmata', 'non firmata'); yn(f.altered, 'altered', 'non altered');
+  return out.join(' · ');
+}
+// offerte CardTrader dei soli venditori scelti nei filtri (paese e tipo)
+function cmfListings(listings, f) {
+  if (!f || !Array.isArray(listings)) return listings;
+  const types = f.priv || f.pro || f.power;
+  if (!f.country && !types) return listings;
+  return listings.filter((l) => {
+    if (f.country === 'it' && l.country !== 'IT') return false;
+    if (types && !(l.pro ? f.pro || f.power : f.priv)) return false;
+    return true;
+  });
 }
 
 // Giochi su Cardmarket: numero del listino pubblico e nome usato negli indirizzi del sito.
@@ -957,7 +1011,7 @@ const LOW_TRUST = 0.5;
    metà delle carte è una copia rovinata, molto sotto il mercato. In quel caso si parte da una quota (Impostazioni,
    di base 80%) del prezzo di mercato: il più basso tra tendenza, media a 7 giorni e media a 30 giorni. Base "lowest": come sopra, ma se l'offerta CardTrader
    della stessa condizione è più bassa vince lei. Base "ct": solo offerte CardTrader. */
-function evaluate({ listings, guide, settings, scope, lang, variant, cmManual, sellManual }) {
+function evaluate({ listings, guide, settings, scope, lang, variant, cmManual, sellManual, refCond }) {
   const offers = usableListings(listings, { lang, variant });
   const special = Object.entries(variant || {}).some(([k, v]) => v && /reverse|foil|holo/.test(k));
   const cm = guideValues(guide, special);
@@ -976,7 +1030,11 @@ function evaluate({ listings, guide, settings, scope, lang, variant, cmManual, s
     }
     return null;
   });
-  const manual = Number(cmManual) > 0 ? Number(cmManual) : null;
+  // Il minimo scritto a mano è quello letto su Cardmarket per la condizione di riferimento (di base Near Mint):
+  // il Near Mint si ricava da lì con le percentuali delle Impostazioni.
+  const ref = refCond && COND_BY_ID[refCond] && mult(refCond) > 0 ? refCond : 'NM';
+  const typed = Number(cmManual) > 0 ? Number(cmManual) : null;
+  const manual = typed ? typed / mult(ref) : null;
   const low = (cm && cm.low) || null;
   const sold = cm ? [cm.trend, cm.avg7, cm.avg30].filter((v) => v > 0) : [];
   const market = sold.length ? Math.min(...sold) : null;
@@ -993,7 +1051,8 @@ function evaluate({ listings, guide, settings, scope, lang, variant, cmManual, s
     rows = CONDS.map((c, i) => {
       const base = cmMin * mult(c.id);
       if (basis === 'lowest' && ct[i] && ct[i].value < base) return Object.assign({ cond: c.id }, ct[i]);
-      return { cond: c.id, kind: i === 0 ? 'cm' : 'cmest', value: base, pct: Math.round(mult(c.id) * 100), manual: !!manual, guess: cmMinKind === 'market' };
+      const lead = manual ? c.id === ref : i === 0;   // la riga che viene dal listino o dal valore scritto a mano
+      return { cond: c.id, kind: lead ? 'cm' : 'cmest', value: lead && manual ? typed : base, pct: Math.round(mult(c.id) * 100), manual: !!manual, guess: cmMinKind === 'market' };
     });
   } else {
     basisUsed = 'ct';
@@ -1038,7 +1097,7 @@ function evaluate({ listings, guide, settings, scope, lang, variant, cmManual, s
     r.cash = r.value == null ? null : roundStep(r.value * settings.cashPct / 100, settings.roundStep);
     r.credit = r.value == null ? null : roundStep(r.value * settings.creditPct / 100, settings.roundStep);
   });
-  return { rows, offers, cm, cmMin, cmMinKind, cmMinList: cmMinList || null, cmLow: low, market, marketPct: Math.round(guard * 100), cmManual: manual, sellList: sellList == null ? null : Math.round(sellList * 100) / 100, sellManual: sellHand, anchor, cur, special, basisUsed, fallback: basisUsed !== basis };
+  return { rows, offers, cm, cmMin, cmMinKind, cmMinList: cmMinList || null, cmLow: low, market, marketPct: Math.round(guard * 100), cmManual: typed, refCond: ref, refList: cmMinList ? Math.round(cmMinList * mult(ref) * 100) / 100 : null, sellList: sellList == null ? null : Math.round(sellList * 100) / 100, sellManual: sellHand, anchor, cur, special, basisUsed, fallback: basisUsed !== basis };
 }
 
 function lotTotals(items, settings) {
@@ -1054,16 +1113,24 @@ function lotTotals(items, settings) {
   return { n, market: r2(market), cash: r2(cash), credit: r2(credit), resale: r2(resale), noResale };
 }
 
-function cardmarketUrl(cmGame, cmId, rec, { lang, cond, scope } = {}) {
+function cardmarketUrl(cmGame, cmId, rec, { lang, cond, scope, filters, reverse } = {}) {
   if (!cmGame) return null;
   const base = 'https://www.cardmarket.com/it/' + cmGame.slug + '/Products';
   const p = new URLSearchParams();
   if (cmId) p.set('idProduct', String(cmId)); else p.set('searchString', rec ? rec.name : '');
   if (cmId) {
-    if (scope === 'itpro') p.set('sellerCountry', '17');
-    if (scope === 'itpro' || scope === 'pro') p.set('sellerType', '1,2');
+    const f = filters || CMF_DEFAULT;
+    if (scope === 'itpro' || f.country === 'it') p.set('sellerCountry', '17');
+    // tipo di venditore su Cardmarket: 0 privato, 1 professionale, 2 powerseller
+    const types = [f.priv && '0', (f.pro || scope === 'itpro' || scope === 'pro') && '1', (f.power || scope === 'itpro' || scope === 'pro') && '2'].filter(Boolean);
+    if (types.length && types.length < 3) p.set('sellerType', types.join(','));
     const l = CM_LANG[String(lang || '').toLowerCase()]; if (l) p.set('language', String(l));
-    if (cond && COND_BY_ID[cond]) p.set('minCondition', String(COND_BY_ID[cond].cm));
+    const c = f.cond || cond;
+    if (c && COND_BY_ID[c]) p.set('minCondition', String(COND_BY_ID[c].cm));
+    if (f.first) p.set('isFirstEd', f.first);
+    if (f.signed) p.set('isSigned', f.signed);
+    if (f.altered) p.set('isAltered', f.altered);
+    if (reverse === true) p.set('isReverseHolo', 'Y'); else if (reverse === false && f.ver === 'normal') p.set('isReverseHolo', 'N');
     return base + '?' + p.toString();
   }
   return base + '/Search?' + p.toString();
@@ -1651,7 +1718,7 @@ const state = {
   backend: null, token: '', tokenOk: null, accountName: '',
   settings: clone(DEFAULT_SETTINGS),
   // lang = lingua scelta l'ultima volta nella scheda di una carta; flang = lingua scelta prima di cercare ('' = tutte)
-  ui: { gameId: null, lang: {}, flang: {}, mode: 'valutazione' },
+  ui: { gameId: null, lang: {}, flang: {}, mode: 'valutazione', cmf: Object.assign({}, CMF_DEFAULT) },
   games: [], catalog: null,
   query: '', results: { total: 0, list: [], unsure: 0 }, pq: null, langOnce: null,
   card: null, cardGen: 0,
@@ -2230,7 +2297,7 @@ async function loadConfig() {
   state.token = typeof c.token === 'string' ? c.token : '';
   // percentuali mai cambiate a mano su questo PC: valgono quelle di partenza aggiornate
   state.settings = c.settings && c.settings.updatedAt ? mergeSettings(DEFAULT_SETTINGS, c.settings) : clone(DEFAULT_SETTINGS);
-  state.ui = { gameId: (c.ui && c.ui.gameId) || null, lang: (c.ui && c.ui.lang) || {}, flang: (c.ui && c.ui.flang) || {}, mode: c.ui && c.ui.mode === 'vendita' ? 'vendita' : 'valutazione' };
+  state.ui = { gameId: (c.ui && c.ui.gameId) || null, lang: (c.ui && c.ui.lang) || {}, flang: (c.ui && c.ui.flang) || {}, mode: c.ui && c.ui.mode === 'vendita' ? 'vendita' : 'valutazione', cmf: cmfClean(c.ui && c.ui.cmf) };
   state.lot = c.lot && Array.isArray(c.lot.items) ? { customer: String(c.lot.customer || ''), note: String(c.lot.note || ''), items: c.lot.items } : { customer: '', note: '', items: [] };
 }
 function writeConfig() {
@@ -2580,6 +2647,45 @@ function renderLangBar() {
     sel.value = inRest;
   } else fill(box, kids);
 }
+/* ---------- filtri come su Cardmarket, scelti prima di cercare ---------- */
+function setFilter(key, val) {
+  state.ui.cmf = cmfClean(Object.assign({}, state.ui.cmf, { [key]: val }));
+  saveConfig();
+  renderFilters();
+  const card = state.card;
+  if (card) {
+    if (key === 'ver') { card.variant = {}; card.verInit = false; }
+    if (key === 'cond') card.cmManual = null;   // il minimo scritto a mano valeva per la condizione di prima
+    renderDetail();
+  }
+}
+function renderFilters() {
+  const box = $('#filters-body');
+  if (!box) return;
+  const f = state.ui.cmf, text = cmfSummary(f);
+  $('#filters-sum').textContent = text || 'nessuno';
+  $('#filters').classList.toggle('on', !!text);
+  const chip = (label, on, fn) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(!!on), text: label, onclick: fn });
+  const row = (label, ...kids) => h('div', { class: 'field' }, h('span', { class: 'lab', text: label }), h('div', { class: 'chips' }, kids));
+  const tri = (key, label) => {
+    const sel = h('select', { id: 'f-' + key, class: 'chipsel' + (f[key] ? ' on' : ''), onchange: (e) => setFilter(key, e.target.value) },
+      h('option', { value: '', text: 'Indifferente' }), h('option', { value: 'Y', text: 'Sì' }), h('option', { value: 'N', text: 'No' }));
+    sel.value = f[key];
+    return h('label', { class: 'fsel', for: 'f-' + key }, h('span', { text: label }), sel);
+  };
+  const condSel = h('select', { id: 'f-cond', class: 'chipsel' + (f.cond ? ' on' : ''), 'aria-label': 'Condizione minima', onchange: (e) => setFilter('cond', e.target.value) },
+    h('option', { value: '', text: 'Tutte' }), CONDS.map((c) => h('option', { value: c.id, text: c.label })));
+  const live = state.backend && state.backend.kind !== 'remote' && state.backend.kind !== 'demo';
+  fill(box,
+    row('Posizione del venditore', chip('Tutta Europa', !f.country, () => setFilter('country', '')), chip('Italia', f.country === 'it', () => setFilter('country', 'it'))),
+    row('Tipo di venditore', chip('Privato', f.priv, () => setFilter('priv', !f.priv)), chip('Professionale', f.pro, () => setFilter('pro', !f.pro)), chip('Powerseller', f.power, () => setFilter('power', !f.power))),
+    row('Condizione minima', condSel),
+    row('Versione', chip('Tutte', !f.ver, () => setFilter('ver', '')), chip('Comune / Holo', f.ver === 'normal', () => setFilter('ver', 'normal')), chip('Reverse', f.ver === 'reverse', () => setFilter('ver', 'reverse'))),
+    h('div', { class: 'field' }, h('span', { class: 'lab', text: 'Extra' }), h('div', { class: 'fsels' }, tri('first', 'Prima edizione'), tri('signed', 'Firmata'), tri('altered', 'Altered'))),
+    h('p', { class: 'hint', text: 'Come su Cardmarket. Valgono per il pulsante che apre Cardmarket già filtrato, per il minimo che scrivi a mano' + (live ? ' e per le offerte CardTrader' : '') + '. La stima automatica non li conosce: Cardmarket non pubblica i prezzi filtrati.' }));
+  condSel.value = f.cond;
+}
+
 function runSearch() {
   const c = state.catalog, q = state.query.trim();
   state.picked = false;
@@ -2686,7 +2792,7 @@ async function openCard(rec) {
   // la lingua scelta prima di cercare è quella della carta; altrimenti l'ultima usata nella scheda
   const inSet = (code) => (code ? langs.find((l) => langKey(l) === langKey(code)) : undefined);
   const lang = inSet(searchLang()) || inSet(state.ui.lang[c.game.id]) || inSet('it') || langs[0];
-  const card = { rec, cmOnly, noCt, langs, lang, variant: {}, vkeys: [], scope: state.settings.scope, listings: noCt ? [] : null, guide: undefined, guideErr: '', guideAt: null, cmManual: null, sellManual: null, err: '', loading: !noCt, img: Images.mem.get(rec.id) || null, big: null, offerGen: 0, offersOpen: false, ev: null };
+  const card = { rec, cmOnly, noCt, langs, lang, variant: {}, vkeys: [], scope: (() => { const f = state.ui.cmf, prof = (f.pro || f.power) && !f.priv; return prof ? (f.country === 'it' ? 'itpro' : 'pro') : state.settings.scope; })(), listings: noCt ? [] : null, guide: undefined, guideErr: '', guideAt: null, cmManual: null, sellManual: null, err: '', loading: !noCt, img: Images.mem.get(rec.id) || null, big: null, offerGen: 0, offersOpen: false, ev: null };
   state.card = card;
   if (state.pq && state.pq.totalKey) c.learn(rec.exp, state.pq.totalKey);
   for (const b of document.querySelectorAll('#results .res')) b.toggleAttribute('aria-current', false);
@@ -2786,7 +2892,14 @@ function renderDetail() {
   if (!card || !cat) { fill(box, emptyDetail()); return; }
   const rec = card.rec, exp = cat.exp.get(rec.exp), s = state.settings;
   const cmGame = cmGameFor(cat.game);
-  const ev = card.listings ? evaluate({ listings: card.listings, guide: card.guide, settings: card.noCt ? Object.assign({}, s, { basis: 'cmmin', resale: s.resale === 'ct' ? 'trend' : s.resale }) : s, scope: card.scope, lang: card.lang, variant: card.variant, cmManual: card.cmManual, sellManual: card.sellManual }) : null;
+  const f = state.ui.cmf;
+  // versione chiesta nei filtri: si applica una volta, quando si sa quali versioni ha la carta
+  if (!card.verInit && card.vkeys.length) {
+    card.verInit = true;
+    const k = f.ver === 'reverse' ? card.vkeys.find((x) => /reverse/.test(x)) || card.vkeys.find((x) => /holo|foil/.test(x)) : null;
+    if (k) { card.variant = { [k]: true }; if (/foil/.test(k) && !card.noCt) queueMicrotask(() => loadOffers(card)); }
+  }
+  const ev = card.listings ? evaluate({ refCond: f.cond, listings: cmfListings(card.listings, f), guide: card.guide, settings: card.noCt ? Object.assign({}, s, { basis: 'cmmin', resale: s.resale === 'ct' ? 'trend' : s.resale }) : s, scope: card.scope, lang: card.lang, variant: card.variant, cmManual: card.cmManual, sellManual: card.sellManual }) : null;
   card.ev = ev;
   const kids = [];
 
@@ -2796,7 +2909,8 @@ function renderDetail() {
   const img = h('img', { class: 'cardimg' + (pic ? '' : ' ph'), id: 'card-img', alt: '' });
   if (pic) img.src = pic;
   const picBtn = noPics ? null : h('button', { class: 'imgbtn', type: 'button', title: 'Ingrandisci', 'aria-label': "Ingrandisci l'immagine della carta", onclick: () => openZoom(card) }, img);
-  const cmUrl = cardmarketUrl(cmGame, rec.cm[0], rec, { lang: card.lang, scope: card.scope });
+  const isRev = Object.entries(card.variant).some(([k, v]) => v && /reverse|foil|holo/.test(k));
+  const cmUrl = cardmarketUrl(cmGame, rec.cm[0], rec, { lang: card.lang, scope: card.scope, filters: f, reverse: isRev });
   kids.push(h('div', { class: 'cardhead' + (noPics ? ' noimg' : '') }, picBtn, h('div', { class: 'cardmeta' },
     h('h3', { text: rec.name + (rec.ver ? ' · ' + rec.ver : '') }),
     h('div', { class: 'set', text: [exp && exp.name, exp && exp.code ? '(' + exp.code + ')' : ''].filter(Boolean).join(' ') }),
@@ -2824,18 +2938,19 @@ function renderDetail() {
   const special0 = Object.entries(card.variant).some(([k, v]) => v && /reverse|foil|holo/.test(k));
   const gv = guideValues(card.guide, special0);
   const hand = vend ? card.sellManual : card.cmManual;
-  const listVal = vend ? (ev ? ev.sellList : gv ? gv.trend || gv.avg7 || gv.avg30 || null : null) : ev ? ev.cmMinList : gv && gv.low ? gv.low : null;
+  const listVal = vend ? (ev ? ev.sellList : gv ? gv.trend || gv.avg7 || gv.avg30 || null : null) : ev ? ev.refList : gv && gv.low ? gv.low : null;
+  const refId = ev ? ev.refCond : 'NM', refLabel = COND_BY_ID[refId].label;
   const guessed = !vend && hand == null && !!ev && ev.cmMinKind === 'market';
   const setHand = (v) => { if (vend) card.sellManual = v; else card.cmManual = v; renderDetail(); };
   const resLabel = { trend: 'tendenza di vendita Cardmarket', avg7: 'media vendite 7 giorni Cardmarket', avg30: 'media vendite 30 giorni Cardmarket', ct: 'offerta più bassa su CardTrader' }[s.resale] || 'tendenza di vendita Cardmarket';
-  const linkUrl = vend ? cmUrl : cardmarketUrl(cmGame, rec.cm[0], rec, { lang: card.lang, cond: 'NM', scope: card.scope });
+  const linkUrl = vend ? cmUrl : cardmarketUrl(cmGame, rec.cm[0], rec, { lang: card.lang, cond: refId, scope: card.scope, filters: f, reverse: isRev });
   const fieldId = vend ? 'cm-sell' : 'cm-min';
   const startInput = h('input', { type: 'number', id: fieldId, min: 0, step: 0.01, value: hand != null ? hand : listVal != null ? listVal : '', placeholder: card.guide === undefined ? 'carico…' : 'non disponibile',
     onchange: (e) => { const v = Math.round((Number(e.target.value) || 0) * 100) / 100; setHand(v > 0 && v !== listVal ? v : null); } });
-  const hintText = hand != null ? (vend ? 'Stai usando il prezzo che hai scritto tu.' : 'Stai usando il minimo che hai letto su Cardmarket.')
-    : listVal != null ? (vend ? (s.resale === 'ct' ? 'Offerta più bassa su CardTrader in questa lingua. Puoi correggerla.' : 'Listino di oggi: ' + resLabel + ', tutte le lingue. Puoi correggerlo.') : guessed ? 'Stima: il minimo del listino di oggi (' + money(ev.cmLow, ev.cur) + ') è meno della metà del prezzo di mercato (' + money(ev.market, ev.cur) + '), quindi di solito è una copia rovinata. Parto dal ' + ev.marketPct + '% del mercato. Per il minimo esatto guardalo su Cardmarket e scrivilo qui.' : 'Listino di oggi: il più basso in Europa, senza distinzione di lingua o condizione. Puoi correggerlo.')
+  const hintText = hand != null ? (vend ? 'Stai usando il prezzo che hai scritto tu.' : 'Stai usando il minimo che hai letto su Cardmarket per ' + refLabel + ': le altre condizioni si ricavano da lì.')
+    : listVal != null ? (vend ? (s.resale === 'ct' ? 'Offerta più bassa su CardTrader in questa lingua. Puoi correggerla.' : 'Listino di oggi: ' + resLabel + ', tutte le lingue. Puoi correggerlo.') : guessed ? 'Stima: il minimo del listino di oggi (' + money(ev.cmLow, ev.cur) + ') è meno della metà del prezzo di mercato (' + money(ev.market, ev.cur) + '), quindi di solito è una copia rovinata. Parto dal ' + ev.marketPct + '% del mercato' + (refId !== 'NM' ? ' e qui vedi il valore per ' + refLabel : '') + '. Per il minimo esatto guardalo su Cardmarket e scrivilo qui.' : 'Listino di oggi: il più basso in Europa, senza distinzione di lingua o condizione. Puoi correggerlo.')
       : card.guide === undefined ? 'Scarico il listino Cardmarket…' : vend ? 'Il listino di oggi non ha un prezzo di vendita per questa carta: scrivilo qui.' : 'Il listino di oggi non ha il minimo di questa carta: leggilo sul sito e scrivilo qui.';
-  const startRow = h('div', { class: 'field minrow' }, h('label', { for: fieldId, text: (vend ? 'Prezzo reale di mercato' : 'Minimo Cardmarket') + (hand != null ? ' (scritto a mano)' : guessed ? ' (stimato)' : '') }),
+  const startRow = h('div', { class: 'field minrow' }, h('label', { for: fieldId, text: (vend ? 'Prezzo reale di mercato' : 'Minimo Cardmarket' + (refId !== 'NM' ? ' · ' + refLabel : '')) + (hand != null ? ' (scritto a mano)' : guessed ? ' (stimato)' : '') }),
     h('div', { class: 'row' }, startInput,
       hand != null ? h('button', { class: 'btn tiny', type: 'button', text: 'Torna al listino', onclick: () => setHand(null) }) : null,
       linkUrl && rec.cm.length ? h('a', { class: 'btn tiny', href: linkUrl, target: '_blank', rel: 'noopener', text: vend ? 'Vedi le offerte su Cardmarket' : card.scope === 'itpro' ? 'Vedi il minimo dei prof. italiani' : card.scope === 'pro' ? 'Vedi il minimo dei professionisti' : 'Vedi il minimo su Cardmarket' }) : null),
@@ -2858,13 +2973,13 @@ function renderDetail() {
       let src;
       if (r.kind === 'cm' && r.guess) src = [h('span', { class: 'tag est', text: 'stima' }), ' ', h('span', { class: 'src', text: ev.marketPct + '% del mercato' })];
       else if (r.kind === 'cm') src = [h('span', { class: 'tag cm', text: 'minimo' }), ' ', h('span', { class: 'src', text: 'Cardmarket' + (r.manual ? ' · a mano' : '') })];
-      else if (r.kind === 'cmest') src = h('span', { class: 'src', text: r.pct + (r.guess ? '% della stima' : '% del minimo') });
+      else if (r.kind === 'cmest') src = h('span', { class: 'src', text: r.manual && ev.refCond !== 'NM' ? 'ricavato da ' + COND_BY_ID[ev.refCond].label : r.pct + (r.guess ? '% della stima' : '% del minimo') });
       else if (r.kind === 'real' || r.kind === 'wide') {
         src = [h('span', { class: 'tag ' + r.kind, text: r.kind === 'real' ? 'reale' : 'allargato' }), ' ',
           h('span', { class: 'src', title: 'Offerta più bassa: ' + money(r.min, ev.cur), text: 'CardTrader' + (r.scopeUsed === 'all' ? '' : ' · ' + SCOPE_TEXT[r.scopeUsed]) })];
       } else if (r.kind === 'est') src = [h('span', { class: 'tag est', text: 'stima' }), ' ', h('span', { class: 'src', title: 'Calcolata da: ' + r.from, text: r.pct + '% del Near Mint' })];
       else src = h('span', { class: 'src', text: 'nessun dato' });
-      return h('tr', { class: 'val', style: { '--cc': cd.color } }, condCell(cd),
+      return h('tr', { class: 'val' + (f.cond && r.cond === ev.refCond ? ' ref' : ''), style: { '--cc': cd.color } }, condCell(cd),
         h('td', { class: 'r' }, h('span', { class: 'big', text: money(r.value, ev.cur) }), h('div', { class: 'srcline' }, src)),
         h('td', { class: 'r num nw', text: money(r.cash, ev.cur) }),
         h('td', { class: 'r num nw', text: money(r.credit, ev.cur) }),
@@ -3587,7 +3702,7 @@ async function selectGame(id, force) {
   $('#game-select').value = String(id);
   const cat = new Catalog(game);
   state.catalog = cat; state.card = null; state.results = { total: 0, list: [], unsure: 0 }; state.langOnce = null;
-  renderCatalogStatus(); renderLangBar(); renderResults(); renderDetail();
+  renderCatalogStatus(); renderLangBar(); renderFilters(); renderResults(); renderDetail();
   try { await cat.load(!!force); }
   catch (e) {
     if (cat !== state.catalog) return;
