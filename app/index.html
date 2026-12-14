@@ -528,7 +528,7 @@ main { padding-bottom: max(18px, env(safe-area-inset-bottom)); }
 
 <script type="module">
 /* ===================== strumenti di base ===================== */
-const VERSION = '1.12.1';
+const VERSION = '1.12.2';
 // true solo nella versione pubblicata fuori da Claude (app web installabile): lo imposta lo script di costruzione
 const STANDALONE = true;
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -1013,10 +1013,13 @@ const LOW_TRUST = 0.5;
    metà delle carte è una copia rovinata, molto sotto il mercato. In quel caso si parte da una quota (Impostazioni,
    di base 80%) del prezzo di mercato: il più basso tra tendenza, media a 7 giorni e media a 30 giorni. Base "lowest": come sopra, ma se l'offerta CardTrader
    della stessa condizione è più bassa vince lei. Base "ct": solo offerte CardTrader. */
-function evaluate({ listings, guide, settings, scope, lang, variant, cmManual, sellManual, refCond }) {
+function evaluate({ listings, guide, settings, scope, lang, variant, cmManual, sellManual, refCond, firstEd }) {
   const offers = usableListings(listings, { lang, variant });
   const special = Object.entries(variant || {}).some(([k, v]) => v && /reverse|foil|holo/.test(k));
   const cm = guideValues(guide, special);
+  // Prima edizione: il listino pubblico di Cardmarket la conta insieme alla unlimited, quindi i suoi prezzi non valgono.
+  // Restano le offerte CardTrader di prima edizione (se ci sono) e il valore scritto a mano.
+  const cmv = firstEd ? null : cm;
   const cur = (offers[0] && offers[0].cur) || 'EUR';
   const chain = SCOPE_CHAIN[scope] || SCOPE_CHAIN.itpro;
   const mult = (id) => Math.max(0, Number(settings.mult[id]) || 0) / 100;
@@ -1037,8 +1040,8 @@ function evaluate({ listings, guide, settings, scope, lang, variant, cmManual, s
   const ref = refCond && COND_BY_ID[refCond] && mult(refCond) > 0 ? refCond : 'NM';
   const typed = Number(cmManual) > 0 ? Number(cmManual) : null;
   const manual = typed ? typed / mult(ref) : null;
-  const low = (cm && cm.low) || null;
-  const sold = cm ? [cm.trend, cm.avg7, cm.avg30].filter((v) => v > 0) : [];
+  const low = (cmv && cmv.low) || null;
+  const sold = cmv ? [cmv.trend, cmv.avg7, cmv.avg30].filter((v) => v > 0) : [];
   const market = sold.length ? Math.min(...sold) : null;
   const guard = Math.min(100, Math.max(0, Number(settings.marketPct) || 0)) / 100;
   const lowOdd = !!(low && market && guard > 0 && low < market * LOW_TRUST);
@@ -1064,7 +1067,7 @@ function evaluate({ listings, guide, settings, scope, lang, variant, cmManual, s
     else {
       const best = rows.find((r) => r.kind !== 'none' && mult(r.cond) > 0);
       // la tendenza Cardmarket è un prezzo di vendita: si usa solo se non c'è altro, e viene dichiarata
-      const sell = cm && (settings.anchor === 'avg30' ? cm.avg30 : settings.anchor === 'avg7' ? cm.avg7 : cm.trend);
+      const sell = cmv && (settings.anchor === 'avg30' ? cmv.avg30 : settings.anchor === 'avg7' ? cmv.avg7 : cmv.trend);
       if (best) anchor = { value: best.value / mult(best.cond), source: 'offerte ' + COND_BY_ID[best.cond].label };
       else if (sell) anchor = { value: sell, source: 'prezzo di vendita Cardmarket' };
     }
@@ -1080,7 +1083,7 @@ function evaluate({ listings, guide, settings, scope, lang, variant, cmManual, s
   // Prezzo di rivendita: a parte rispetto al valore d'acquisto. Parte dai prezzi di vendita Cardmarket
   // (tendenza o medie) oppure dalle offerte CardTrader nella lingua scelta, a seconda delle Impostazioni.
   const rb = settings.resale || 'trend';
-  const sell = (cm && (rb === 'avg30' ? cm.avg30 : rb === 'avg7' ? cm.avg7 : cm.trend)) || (cm && (cm.trend || cm.avg7 || cm.avg30 || cm.avg)) || null;
+  const sell = (cmv && (rb === 'avg30' ? cmv.avg30 : rb === 'avg7' ? cmv.avg7 : cmv.trend)) || (cmv && (cmv.trend || cmv.avg7 || cmv.avg30 || cmv.avg)) || null;
   const sellHand = Number(sellManual) > 0 ? Number(sellManual) : null;
   const sellList = rb === 'ct' ? (ct[0] ? ct[0].value : sell) : sell; // prezzo Near Mint di partenza, senza correzioni a mano
   rows.forEach((r, i) => {
@@ -1099,7 +1102,7 @@ function evaluate({ listings, guide, settings, scope, lang, variant, cmManual, s
     r.cash = r.value == null ? null : roundStep(r.value * settings.cashPct / 100, settings.roundStep);
     r.credit = r.value == null ? null : roundStep(r.value * settings.creditPct / 100, settings.roundStep);
   });
-  return { rows, offers, cm, cmMin, cmMinKind, cmMinList: cmMinList || null, cmLow: low, market, marketPct: Math.round(guard * 100), cmManual: typed, refCond: ref, refList: cmMinList ? Math.round(cmMinList * mult(ref) * 100) / 100 : null, sellList: sellList == null ? null : Math.round(sellList * 100) / 100, sellManual: sellHand, anchor, cur, special, basisUsed, fallback: basisUsed !== basis };
+  return { rows, offers, cm, cmMin, cmMinKind, cmMinList: cmMinList || null, cmLow: low, market, marketPct: Math.round(guard * 100), cmManual: typed, firstEd: !!firstEd, refCond: ref, refList: cmMinList ? Math.round(cmMinList * mult(ref) * 100) / 100 : null, sellList: sellList == null ? null : Math.round(sellList * 100) / 100, sellManual: sellHand, anchor, cur, special, basisUsed, fallback: basisUsed !== basis };
 }
 
 function lotTotals(items, settings) {
@@ -2662,6 +2665,8 @@ function setFilter(key, val) {
   if (card) {
     if (key === 'ver') { card.variant = {}; card.verInit = false; }
     if (key === 'cond') card.cmManual = null;   // il minimo scritto a mano valeva per la condizione di prima
+    // con o senza prima edizione i prezzi sono altri: quelli scritti a mano non valgono più, e la versione va riscelta
+    if (key === 'first') { card.cmManual = null; card.sellManual = null; card.variant = {}; card.verInit = false; }
     renderDetail();
   }
 }
@@ -2902,10 +2907,14 @@ function renderDetail() {
   // versione chiesta nei filtri: si applica una volta, quando si sa quali versioni ha la carta
   if (!card.verInit && card.vkeys.length) {
     card.verInit = true;
-    const k = f.ver === 'reverse' ? card.vkeys.find((x) => /reverse/.test(x)) || card.vkeys.find((x) => /holo|foil/.test(x)) : null;
+    const k = (f.first === 'Y' && card.vkeys.find((x) => /first/.test(x))) || (f.ver === 'reverse' ? card.vkeys.find((x) => /reverse/.test(x)) || card.vkeys.find((x) => /holo|foil/.test(x)) : null);
     if (k) { card.variant = { [k]: true }; if (/foil/.test(k) && !card.noCt) queueMicrotask(() => loadOffers(card)); }
   }
-  const ev = card.listings ? evaluate({ refCond: f.cond, listings: cmfListings(card.listings, f), guide: card.guide, settings: card.noCt ? Object.assign({}, s, { basis: 'cmmin', resale: s.resale === 'ct' ? 'trend' : s.resale }) : s, scope: card.scope, lang: card.lang, variant: card.variant, cmManual: card.cmManual, sellManual: card.sellManual }) : null;
+  // Prima edizione: valgono solo le offerte CardTrader di prima edizione (app sul PC) o il minimo scritto a mano
+  const firstEd = f.first === 'Y';
+  const feKey = card.vkeys.find((x) => /first/.test(x));
+  const feOffers = firstEd && !card.noCt && !!feKey && !!card.variant[feKey];
+  const ev = card.listings ? evaluate({ refCond: f.cond, firstEd, listings: firstEd && !feOffers ? [] : cmfListings(card.listings, f), guide: card.guide, settings: card.noCt ? Object.assign({}, s, { basis: 'cmmin', resale: s.resale === 'ct' ? 'trend' : s.resale }) : firstEd ? Object.assign({}, s, { basis: card.cmManual ? 'cmmin' : 'ct', resale: 'ct' }) : s, scope: card.scope, lang: card.lang, variant: card.variant, cmManual: card.cmManual, sellManual: card.sellManual }) : null;
   card.ev = ev;
   const kids = [];
 
@@ -2955,6 +2964,7 @@ function renderDetail() {
     onchange: (e) => { const v = Math.round((Number(e.target.value) || 0) * 100) / 100; setHand(v > 0 && v !== listVal ? v : null); } });
   const hintText = hand != null ? (vend ? 'Stai usando il prezzo che hai scritto tu.' : 'Stai usando il minimo che hai letto su Cardmarket per ' + refLabel + ': le altre condizioni si ricavano da lì.')
     : listVal != null ? (vend ? (s.resale === 'ct' ? 'Offerta più bassa su CardTrader in questa lingua. Puoi correggerla.' : 'Listino di oggi: ' + resLabel + ', tutte le lingue. Puoi correggerlo.') : guessed ? 'Stima: il minimo del listino di oggi (' + money(ev.cmLow, ev.cur) + ') è meno della metà del prezzo di mercato (' + money(ev.market, ev.cur) + '), quindi di solito è una copia rovinata. Parto dal ' + ev.marketPct + '% del mercato' + (refId !== 'NM' ? ' e qui vedi il valore per ' + refLabel : '') + '. Per il minimo esatto guardalo su Cardmarket e scrivilo qui.' : 'Listino di oggi: il più basso in Europa, senza distinzione di lingua o condizione. Puoi correggerlo.')
+      : firstEd ? 'Prima edizione: il listino di Cardmarket non la distingue dalle altre, quindi qui non c\'è un prezzo automatico. Apri Cardmarket con il pulsante (è già filtrato sulla prima edizione), leggi il ' + (vend ? 'prezzo' : 'minimo per ' + refLabel) + ' e scrivilo qui.'
       : card.guide === undefined ? 'Scarico il listino Cardmarket…' : vend ? 'Il listino di oggi non ha un prezzo di vendita per questa carta: scrivilo qui.' : 'Il listino di oggi non ha il minimo di questa carta: leggilo sul sito e scrivilo qui.';
   const startRow = h('div', { class: 'field minrow' }, h('label', { for: fieldId, text: (vend ? 'Prezzo reale di mercato' : 'Minimo Cardmarket' + (refId !== 'NM' ? ' · ' + refLabel : '')) + (hand != null ? ' (scritto a mano)' : guessed ? ' (stimato)' : '') }),
     h('div', { class: 'row' }, startInput,
@@ -2964,12 +2974,15 @@ function renderDetail() {
   kids.push(h('div', { class: 'controls' }, left, right, startRow));
 
   // valori
+  if (firstEd) kids.push(h('div', { class: 'note warn' }, feOffers ? 'Filtro «Prima edizione» attivo: i valori vengono dalle offerte CardTrader di prima edizione, non dal listino Cardmarket. ' : 'Filtro «Prima edizione» attivo: la prima edizione vale di più, ma il listino di Cardmarket non la distingue dalle altre. I prezzi compaiono quando scrivi qui sopra quello letto su Cardmarket. ',
+    h('button', { class: 'btn tiny', type: 'button', text: 'Togli il filtro', onclick: () => setFilter('first', '') })));
   if (card.err) kids.push(h('div', { class: 'note err', text: 'Offerte CardTrader non scaricate: ' + card.err }));
   if (!ev || (card.loading && !card.listings.length)) kids.push(h('div', { class: 'note' }, h('span', { class: 'spin' }), ' Scarico le offerte da CardTrader…'));
   const condCell = (cd) => h('td', null, h('div', { class: 'cond' }, h('b', null, h('i', { text: cd.id }), cd.label), h('span', { title: 'Nome della stessa condizione su CardTrader', text: 'CT: ' + cd.ct })));
   if (ev && !vend) {
     // VALUTAZIONE: dal minimo Cardmarket, con le offerte in contanti e in scambio
-    if (ev.fallback && card.noCt && card.guide !== undefined) kids.push(h('div', { class: 'note warn', text: ev.anchor ? 'Il listino di oggi non ha il minimo di questa carta: i valori partono dal prezzo di vendita Cardmarket. Se leggi il minimo sul sito, scrivilo nel campo qui sopra.' : 'Il listino di oggi non ha prezzi per questa carta: leggi il minimo sul sito e scrivilo nel campo qui sopra.' }));
+    if (firstEd) { /* spiegato dall'avviso sulla prima edizione */ }
+    else if (ev.fallback && card.noCt && card.guide !== undefined) kids.push(h('div', { class: 'note warn', text: ev.anchor ? 'Il listino di oggi non ha il minimo di questa carta: i valori partono dal prezzo di vendita Cardmarket. Se leggi il minimo sul sito, scrivilo nel campo qui sopra.' : 'Il listino di oggi non ha prezzi per questa carta: leggi il minimo sul sito e scrivilo nel campo qui sopra.' }));
     else if (ev.fallback && card.guide !== undefined && !card.loading) kids.push(h('div', { class: 'note warn', text: ev.anchor ? 'Manca il minimo Cardmarket per questa carta: i valori vengono dalle offerte CardTrader' + (ev.anchor.source === 'prezzo di vendita Cardmarket' ? ' e, dove mancano, dal prezzo di vendita Cardmarket' : '') + '. Se leggi il minimo sul sito, scrivilo nel campo qui sopra.' : 'Nessun prezzo disponibile per questa carta: scrivi il minimo Cardmarket nel campo qui sopra, oppure il valore a mano nel lotto.' }));
     const head = h('thead', null, h('tr', null,
       h('th', { text: 'Condizione' }), h('th', { class: 'r', text: 'Valore di valutazione' }),
