@@ -81,8 +81,10 @@ async function readCache(file) { try { return JSON.parse(await readFile(file, 'u
 async function buildCatalog(game, expansions) {
   const file = path.join(CACHE, 'g' + game.id + '.json');
   const cache = (await readCache(file)) || {};
-  const done = cache.v === 2 && cache.done ? cache.done : {};
-  let recs = cache.v === 2 && Array.isArray(cache.recs) ? cache.recs : [];
+  // v3: per ogni set si ricordano anche le lingue in cui esiste (servono al filtro «Lingua della carta»)
+  const done = cache.v === 3 && cache.done ? cache.done : {};
+  let recs = cache.v === 3 && Array.isArray(cache.recs) ? cache.recs : [];
+  const elangs = cache.v === 3 && cache.elangs && typeof cache.elangs === 'object' ? cache.elangs : {};
   let langs = Array.isArray(cache.langs) ? cache.langs : [];
   const singles = new Set();
   try {
@@ -106,6 +108,8 @@ async function buildCatalog(game, expansions) {
       const list = asArray(await ct('/blueprints/export?expansion_id=' + id));
       const anyProps = list.some((b) => Array.isArray(b.editable_properties));
       const rows = [];
+      let setLangs = null;
+      const fixedLangs = new Set();
       for (const b of list) {
         if (!b || b.id == null) continue;
         const props = Array.isArray(b.editable_properties) ? b.editable_properties : [];
@@ -114,10 +118,21 @@ async function buildCatalog(game, expansions) {
         const number = fp.collector_number != null ? fp.collector_number : b.collector_number != null ? b.collector_number : b.card_number != null ? b.card_number : b.number;
         const single = !anyProps ? (singles.size ? singles.has(b.category_id) : true) : singles.size ? (singles.has(b.category_id) || (hasCond && number != null)) : hasCond;
         if (!single) continue;
+        if (!setLangs) {
+          const lp = props.find((p) => p && /(^|_)language$/.test(p.name) && Array.isArray(p.possible_values));
+          if (lp) setLangs = lp.possible_values.map(String);
+          else {
+            // set uscito in una lingua sola: la lingua è tra le proprietà fisse della carta
+            const fk = Object.keys(fp).find((k) => /(^|_)language$/.test(k));
+            for (const v of fk ? [].concat(fp[fk]) : []) if (typeof v === 'string' && v) fixedLangs.add(v);
+          }
+        }
         const cm = Array.isArray(b.card_market_ids) ? b.card_market_ids.filter(Boolean) : b.card_market_id ? [b.card_market_id] : [];
         rows.push([b.id, String(b.name || ''), String(b.version || ''), id, number == null ? '' : String(number), Number(cm[0]) || 0]);
       }
       fresh.set(id, rows);
+      const ls = setLangs || [...fixedLangs];
+      if (ls.length) elangs[id] = ls; else delete elangs[id];
     } catch (e) {
       if (e instanceof Fatal) throw e;
       errors++;
@@ -133,11 +148,12 @@ async function buildCatalog(game, expansions) {
   const before = recs.length;
   recs = recs.filter((r) => known.has(r[3]));
   if (recs.length !== before) changed = true;
+  for (const id of Object.keys(elangs)) if (!known.has(Number(id))) delete elangs[id];
   const catalogAt = changed || !cache.catalogAt ? now : cache.catalogAt;
   await mkdir(CACHE, { recursive: true });
-  await writeFile(file, JSON.stringify({ v: 2, done, recs, langs, catalogAt }));
+  await writeFile(file, JSON.stringify({ v: 3, done, recs, langs, elangs, catalogAt }));
   console.log('  catalogo: ' + recs.length + ' carte, ' + todo.length + ' set scaricati ora' + (errors ? ', ' + errors + ' non riusciti (si riprova domani)' : ''));
-  return { recs, langs, catalogAt };
+  return { recs, langs, elangs, catalogAt };
 }
 
 async function tcgdexTotals() {
@@ -196,7 +212,7 @@ async function main() {
     console.log(game.display_name);
     try {
       const exps = expansions.filter((e) => e.game_id === game.id);
-      const { recs, langs, catalogAt } = await buildCatalog(game, exps);
+      const { recs, langs, elangs, catalogAt } = await buildCatalog(game, exps);
       if (!recs.length) { console.log('  nessuna carta: salto'); continue; }
       if (recs.length > MAX_CARDS) { console.log('  troppe carte per il telefono (' + recs.length + '): salto'); continue; }
       // totale del set: quello scritto sulle carte (042/128), altrimenti da TCGdex per Pokémon
@@ -247,7 +263,16 @@ async function main() {
         if (guide) await writeFile(path.join(dir, 'p' + i + '.bin'), await seal(JSON.stringify(chunks[i].map((row) => { const g = row[5] ? guide.get(row[5]) : null; return g ? pxOf(g) : 0; }))));
       }
       const info = { id: game.id, name: game.name, display_name: game.display_name, count: recs.length, chunks: chunks.length, catalogAt, pricesAt: Date.now(), pricesDay };
-      await writeFile(path.join(dir, 'meta.bin'), await seal(JSON.stringify(Object.assign({ v: 1, exps: JSON.stringify(expRows), langs }, info))));
+      // lingue di ogni set, in forma compatta: elenchi distinti + posizione dell'elenco per ogni set
+      const lsets = [], lpos = new Map(), lmap = {};
+      for (const e of used) {
+        const l = elangs[e.id];
+        if (!l || !l.length) continue;
+        const k = l.join(',');
+        if (!lpos.has(k)) { lpos.set(k, lsets.length); lsets.push(k); }
+        lmap[e.id] = lpos.get(k);
+      }
+      await writeFile(path.join(dir, 'meta.bin'), await seal(JSON.stringify(Object.assign({ v: 1, exps: JSON.stringify(expRows), langs, el: JSON.stringify({ s: lsets, m: lmap }) }, info))));
       index.games['g' + game.id] = info;
       console.log('  pubblicato: ' + chunks.length + ' blocchi');
     } catch (e) {
